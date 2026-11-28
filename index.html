@@ -406,7 +406,7 @@ body.v3on #chB,body.v3on #chP{display:none!important}
    <button id="tout0" title="Décharger tous les plans">Tout décharger</button></div>
   <div class="sec"><h4>📍 Caler un plan</h4>
    <div id="impVide">
-    <label class="impBtn">📷 Ajouter un plan (photo, image, PDF)<input type="file" id="impF" accept="image/*,application/pdf,.pdf" hidden></label><div id="impBr"></div></div>
+    <label class="impBtn">📷 Ajouter un plan (photo, image, PDF, TIFF)<input type="file" id="impF" accept="image/*,application/pdf,.pdf,.tif,.tiff,image/tiff" hidden></label><div id="impBr"></div></div>
    <div id="impTravail" style="display:none">
     <div id="impT" class="impTxt" style="font-weight:600"></div>
     <button id="impGo" class="impBtn">📍 Placer les points sur la carte</button>
@@ -2657,7 +2657,46 @@ async function pdfEnImage(f){impMsg('Ouverture du PDF…');const lib=await pdfCh
  const vp=page.getViewport({scale:sc});const cv=document.createElement('canvas');cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
  await page.render({canvasContext:ctx,viewport:vp}).promise;const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));cv.width=cv.height=0;doc.destroy();
  return new File([b],(f.name||'plan').replace(/\.pdf$/i,'')+(doc.numPages>1?'-p'+pg:'')+'.jpg',{type:'image/jpeg'})}
-{const fi=$id('impF');fi.onchange=async()=>{let f=fi.files[0];fi.value='';if(!f)return;if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){try{f=await pdfEnImage(f)}catch(e){impMsg('⚠️ PDF illisible : '+anEsc(e.message));return}}IMP.edit=null;IMP.nouvelleImage=true;brSet(null);impOuvrir(f,null)};
+// ---- TIFF / GeoTIFF : converti en image ; s'il est déjà géoréférencé (ex. sortie QGIS), les points sont posés tout seuls ----
+async function projCharger(){if(window.proj4)return;await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js';s.onload=ok;s.onerror=()=>ko(new Error('proj4'));document.head.appendChild(s)})}
+const TIF_PROJ={2154:'+proj=lcc +lat_0=46.5 +lon_0=3 +lat_1=49 +lat_2=44 +x_0=700000 +y_0=6600000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs',
+ 3857:'+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +no_defs',
+ 27561:'+proj=lcc +lat_1=49.5 +lat_0=49.5 +lon_0=0 +k_0=0.999877341 +x_0=600000 +y_0=200000 +a=6378249.2 +b=6356515 +towgs84=-168,-60,320,0,0,0,0 +pm=paris +units=m +no_defs',
+ 27571:'+proj=lcc +lat_1=49.5 +lat_0=49.5 +lon_0=0 +k_0=0.999877341 +x_0=600000 +y_0=1200000 +a=6378249.2 +b=6356515 +towgs84=-168,-60,320,0,0,0,0 +pm=paris +units=m +no_defs',
+ 27572:'+proj=lcc +lat_1=46.8 +lat_0=46.8 +lon_0=0 +k_0=0.99987742 +x_0=600000 +y_0=2200000 +a=6378249.2 +b=6356515 +towgs84=-168,-60,320,0,0,0,0 +pm=paris +units=m +no_defs'};
+async function tifEnImage(f){impMsg('Ouverture du TIFF…');await pvaGeo();const tiff=await GeoTIFF.fromArrayBuffer(await f.arrayBuffer());const im=await tiff.getImage(0);
+ const W0=im.getWidth(),H0=im.getHeight(),AIRE=mobile()?16e6:36e6,COTE=mobile()?8000:12000;const k=Math.min(1,Math.sqrt(AIRE/(W0*H0)),COTE/Math.max(W0,H0));
+ const W=Math.max(1,Math.round(W0*k)),H=Math.max(1,Math.round(H0*k));impMsg('Conversion du TIFF ('+W0+'×'+H0+' px)…');
+ const fd=im.getFileDirectory(),spp=im.getSamplesPerPixel(),nd=im.getGDALNoData(),pal=fd.PhotometricInterpretation===3,ext=fd.ExtraSamples;
+ const out=new ImageData(W,H),o=out.data;
+ if(pal||spp<3&&fd.PhotometricInterpretation===6){const r=await im.readRGB({width:W,height:H,interleave:true});for(let i=0,j=0;i<W*H;i++,j+=3){o[i*4]=r[j];o[i*4+1]=r[j+1];o[i*4+2]=r[j+2];o[i*4+3]=255}}
+ else{const r=await im.readRasters({width:W,height:H,interleave:true});const bits=(fd.BitsPerSample&&fd.BitsPerSample[0])||8,mx=bits>8?(2**bits-1):255,sc=v=>bits>8?Math.round(v*255/mx):v;
+  const inv=fd.PhotometricInterpretation===0,alpha=spp===2||spp>=4||(ext&&ext.length);
+  for(let i=0;i<W*H;i++){const b=i*spp;let R,G,B,A=255;if(spp>=3){R=sc(r[b]);G=sc(r[b+1]);B=sc(r[b+2]);if(spp>=4)A=sc(r[b+3])}else{R=G=B=sc(r[b]);if(inv)R=G=B=255-R;if(spp===2)A=sc(r[b+1])}
+   if(nd!==null&&r[b]===nd&&(spp<3||r[b+1]===nd&&r[b+2]===nd))A=0;o[i*4]=R;o[i*4+1]=G;o[i*4+2]=B;o[i*4+3]=alpha||nd!==null?A:255}}
+ // plan déjà calé (QGIS…) : les bords noirs ajoutés par la rotation deviennent transparents (le fond blanc du plan reste blanc)
+ if((fd.ModelTiepoint||fd.ModelTransformation)){const noir=i=>o[i*4+3]>0&&o[i*4]<10&&o[i*4+1]<10&&o[i*4+2]<10,vu=new Uint8Array(W*H),pile=[];
+  const pousse=i=>{if(!vu[i]&&noir(i)){vu[i]=1;pile.push(i)}};for(let x=0;x<W;x++){pousse(x);pousse((H-1)*W+x)}for(let y=0;y<H;y++){pousse(y*W);pousse(y*W+W-1)}
+  while(pile.length){const i=pile.pop();o[i*4+3]=0;const x=i%W;if(x>0)pousse(i-1);if(x<W-1)pousse(i+1);if(i>=W)pousse(i-W);if(i<W*(H-1))pousse(i+W)}}
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').putImageData(out,0,0);
+ const transp=o.some((v,i)=>i%4===3&&v<255);const typ=transp?'image/png':'image/jpeg';const blob=await new Promise(r=>cv.toBlob(r,typ,0.92));cv.width=cv.height=0;
+ const file=new File([blob],(f.name||'plan').replace(/\.tiff?$/i,'').replace(/_georef$/i,'')+(transp?'.png':'.jpg'),{type:typ});
+ // géoréférencement éventuel → 9 points posés automatiquement (à vérifier/ajuster ensuite)
+ let pts=null,info='';try{const gk=im.getGeoKeys()||{};const epsg=gk.ProjectedCSTypeGeoKey||gk.GeographicTypeGeoKey;let T=null;
+  if(fd.ModelTransformation){const m=fd.ModelTransformation;T=(x,y)=>[m[0]*x+m[1]*y+m[3],m[4]*x+m[5]*y+m[7]]}
+  else if(fd.ModelTiepoint&&fd.ModelPixelScale){const [i0,j0,,X0,Y0]=fd.ModelTiepoint,[sx,sy]=fd.ModelPixelScale;T=(x,y)=>[X0+(x-i0)*sx,Y0-(y-j0)*sy]}
+  if(T&&epsg&&epsg!==32767){let ll;if(epsg===4326||epsg===4171||epsg===4258)ll=(X,Y)=>[Y,X];else{const d=TIF_PROJ[epsg];if(d){await projCharger();ll=(X,Y)=>{const q=proj4(d,'WGS84',[X,Y]);return [q[1],q[0]]}}}
+   if(ll){const r=await im.readRasters({width:Math.min(W,600),height:Math.round(Math.min(W,600)*H/W),interleave:true});const w2=Math.min(W,600),h2=Math.round(w2*H/W);
+    // cadre utile (hors zones vides/noires autour du plan) pour placer les points dessus
+    let x0=w2,y0=h2,x1=0,y1=0;for(let y=0;y<h2;y++)for(let x=0;x<w2;x++){const b=(y*w2+x)*spp;const v=r[b];const vide=(nd!==null&&v===nd)||(spp===2&&!r[b+1])||(spp>=4&&!r[b+3])||(spp>=3?(r[b]===0&&r[b+1]===0&&r[b+2]===0):v===0);if(!vide){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    if(x1<=x0){x0=0;y0=0;x1=w2;y1=h2}const fx=W/w2,fy=H/h2;pts=[];
+    for(const a of [.12,.5,.88])for(const b of [.12,.5,.88]){const x=(x0+(x1-x0)*a)*fx,y=(y0+(y1-y0)*b)*fy;const [X,Y]=T(x/k,y/k);pts.push({i:[x,y],m:ll(X,Y)})}
+    info='📍 Plan déjà géoréférencé (EPSG:'+epsg+') : 9 points posés automatiquement. Vérifie puis envoie.'}
+   else info='ℹ️ TIFF géoréférencé en EPSG:'+epsg+' (projection non reconnue) : place les points à la main.'}}catch(e){}
+ return {file,pts,info}}
+{const fi=$id('impF');fi.onchange=async()=>{let f=fi.files[0];fi.value='';if(!f)return;let br=null,info='';if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){try{f=await pdfEnImage(f)}catch(e){impMsg('⚠️ PDF illisible : '+anEsc(e.message));return}}
+ else if(/tiff/i.test(f.type)||/\.tiff?$/i.test(f.name)){try{const t=await tifEnImage(f);f=t.file;info=t.info;if(t.pts)br={pts:t.pts,nom:f.name.replace(/\.(png|jpg)$/i,'')}}catch(e){impMsg('⚠️ TIFF illisible : '+anEsc(e.message||String(e)));return}}
+ IMP.edit=null;IMP.nouvelleImage=true;brSet(null);await impOuvrir(f,br);if(info)impMsg(info)};
  $id('impGo').onclick=()=>{impBarre(true);plier()};
  $id('impBarU').onclick=impUndo;$id('impBarV').onclick=()=>{IMP.voir=!IMP.voir;impLy.redraw()};
  $id('impBarC').onclick=()=>{cadCb.click();$id('impCad').checked=cadCb.checked};$id('impCad').onchange=()=>{if($id('impCad').checked!==cadCb.checked)cadCb.click()};
