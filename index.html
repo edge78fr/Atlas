@@ -17,7 +17,7 @@ html,body{height:100%;min-height:100vh;min-height:100lvh;margin:0;background:#1d
 #gpsA{position:absolute;z-index:1200;left:calc(16px + env(safe-area-inset-left));bottom:calc(74px + env(safe-area-inset-bottom));font:600 11px system-ui;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 6px;display:none;box-shadow:0 1px 4px #0004}
 .gpsMe{position:relative}.gpsMe .pt{position:absolute;left:5px;top:5px;width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 6px #0007;box-sizing:border-box}
 .gpsMe .cone{position:absolute;left:-12px;top:-12px;width:50px;height:50px;border-radius:50%;background:conic-gradient(from -30deg,rgba(26,115,232,.55) 0deg,rgba(26,115,232,0) 60deg,transparent 60deg);display:none}
-.autPin{position:relative;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.autPin .pt{width:14px;height:14px;border-radius:50%;background:#8e24aa;border:2px solid #fff;box-shadow:0 0 5px #0007}.autPin .nm{margin-top:2px;font:600 11px system-ui;color:#fff;background:rgba(142,36,170,.9);border-radius:7px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px #0006;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.autPin{position:relative;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.autPin .pt{width:14px;height:14px;border-radius:50%;background:#8e24aa;border:2px solid #fff;box-shadow:0 0 5px #0007}.autPin .nm{margin-top:2px;font:600 11px system-ui;color:#fff;background:rgba(142,36,170,.9);border-radius:7px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px #0006;max-width:120px;overflow:hidden;text-overflow:ellipsis}.autPin.vieux{opacity:.7}.autPin.vieux .pt{background:#9e9e9e}.autPin.vieux .nm{background:rgba(105,105,105,.9)}
 .cpt{font-size:11px;color:#2a6;text-transform:none;font-weight:600}
 .pvaN{display:flex;gap:4px;align-items:center}.pvaN select{flex:1;min-width:0;padding:3px;font-size:13px}.pvaN button{padding:2px 9px}.pvaI{color:#666;margin:4px 0}.pvaO{display:flex;gap:10px;color:#555;margin-top:4px}.pvaO label{display:flex;align-items:center;gap:3px}.pvaT{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pvaC{display:flex;align-items:center;gap:4px;margin:3px 0}.pvaC{flex-wrap:wrap}.pvaC button{padding:1px 6px}.pvaC input[type=range]{flex:1;min-width:80px;accent-color:#0e7c66}
 .on{background:#2a6;color:#fff;border-color:#2a6}.cou.on{background:none!important;color:inherit!important;border-color:transparent!important}.cou input.op{accent-color:#2a6}
@@ -1778,25 +1778,32 @@ function vuAct(){const o=[],t=s=>s.replace(/\s+/g,' ').trim().slice(0,48);
 const vuApp=()=>/iPhone|iPad/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android':'Ordinateur';
 async function vuLire(){const f=await nGet(NSITE+'.seen');return {m:f?await nDec(f.content):{},sha:f&&f.sha}}
 async function vuMaj(force){if(!NTOK||!USER||!navigator.onLine)return;const last=+store.get('vu_last',0);if(!force&&Date.now()-last<5*60e3)return;
- try{const h=await uHash(USER);for(let k=0;k<3;k++){const {m,sha}=await vuLire();const rec={d:Date.now(),a:vuApp(),o:vuAct()};
-  if(GPS&&GPS.id!==null&&GPS.pos)rec.p=[+GPS.pos[0].toFixed(5),+GPS.pos[1].toFixed(5),Math.round(GPS.acc||0)];  // position partagée seulement quand le membre a activé sa localisation
+ try{const h=await uHash(USER);for(let k=0;k<3;k++){const {m,sha}=await vuLire();const prev=m[h];const rec={d:Date.now(),a:vuApp(),o:vuAct()};
+  if(GPS&&GPS.id!==null&&GPS.pos){rec.p=[+GPS.pos[0].toFixed(5),+GPS.pos[1].toFixed(5),Math.round(GPS.acc||0)];rec.lp=[rec.p[0],rec.p[1],rec.p[2],Date.now()]}  // position partagée seulement quand le membre a activé sa localisation
+  else if(prev&&prev.lp)rec.lp=prev.lp;  // on conserve la dernière position connue même quand le GPS est coupé
   m[h]=rec;const r=await nPut(NSITE+'.seen',await nEnc(m),sha,'présence');if(r!=='conflit')break}store.set('vu_last',Date.now())}catch(e){}}
 setInterval(()=>{if(!document.hidden)vuMaj()},60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)vuMaj()});
 setInterval(()=>{if(!document.hidden&&GPS.id!==null&&GPS.pos)vuMaj(true)},30e3);  // rafraîchit la position tant que le suivi GPS est actif
 
-// ---------- positions des autres membres (affichées quand ils partagent leur localisation) ----------
+// ---------- positions des membres : visibles par l'admin seulement (direct + dernière position connue) ----------
 const AUT={lay:L.layerGroup().addTo(map),mk:{},noms:{},nomsT:0};
+let _adm=null,_admT=0;
+async function estAdmin(){if(!USER||!NTOK)return false;if(_adm!==null&&Date.now()-_admT<5*60e3)return _adm;
+ try{const F=await uLire(),e=F.u[await uHash(USER)];_adm=!!(e&&e.a);_admT=Date.now()}catch(_){}return !!_adm}
 async function autNoms(){if(Date.now()-AUT.nomsT<5*60e3&&Object.keys(AUT.noms).length)return AUT.noms;
  try{const F=await uLire(),o={};for(const k in F.u){try{o[k]=(await nDec(F.u[k].n)).p}catch(_){}}AUT.noms=o;AUT.nomsT=Date.now()}catch(_){}return AUT.noms}
+function autVide(){for(const k in AUT.mk){AUT.lay.removeLayer(AUT.mk[k]);delete AUT.mk[k]}}
 async function autMaj(){if(!NTOK||!USER||!navigator.onLine)return;
+ if(!await estAdmin()){autVide();return}  // seul l'admin voit où sont les gens ; les autres ne voient personne
  let VU;try{VU=(await vuLire()).m}catch(_){return}
- const noms=await autNoms(),moi=await uHash(USER),vus=new Set();
- for(const k in VU){const e=VU[k];if(k===moi||!e||!e.p||Date.now()-e.d>5*60e3)continue;vus.add(k);
-  const ll=[e.p[0],e.p[1]],nom=noms[k]||'membre',min=Math.round((Date.now()-e.d)/60e3),quand=min<1?'à l\'instant':'il y a '+min+' min';
-  const html='<div class="autPin"><div class="pt"></div><div class="nm">'+anEsc(nom)+'</div></div>';
-  if(!AUT.mk[k])AUT.mk[k]=L.marker(ll,{icon:L.divIcon({className:'',html,iconSize:[0,0]}),zIndexOffset:1500}).addTo(AUT.lay);
-  else AUT.mk[k].setLatLng(ll).setIcon(L.divIcon({className:'',html,iconSize:[0,0]}));
-  AUT.mk[k].bindTooltip(anEsc(nom)+' · '+quand+(e.p[2]?' · ±'+Math.round(e.p[2])+' m':''),{direction:'top'})}
+ const noms=await autNoms(),moi=await uHash(USER),vus=new Set(),relT=min=>min<1?'à l\'instant':min<60?'il y a '+min+' min':min<1440?'il y a '+Math.round(min/60)+' h':'il y a '+Math.round(min/1440)+' j';
+ for(const k in VU){const e=VU[k];if(k===moi||!e)continue;
+  const live=e.p&&Date.now()-e.d<=5*60e3,pos=live?e.p:(e.lp||null);if(!pos)continue;vus.add(k);
+  const quandMs=live?e.d:(e.lp[3]||e.d),ll=[pos[0],pos[1]],nom=noms[k]||'membre',min=Math.round((Date.now()-quandMs)/60e3);
+  const html='<div class="autPin'+(live?'':' vieux')+'"><div class="pt"></div><div class="nm">'+anEsc(nom)+'</div></div>';
+  if(!AUT.mk[k])AUT.mk[k]=L.marker(ll,{icon:L.divIcon({className:'',html,iconSize:[0,0]}),zIndexOffset:live?1600:1400}).addTo(AUT.lay);
+  else AUT.mk[k].setLatLng(ll).setIcon(L.divIcon({className:'',html,iconSize:[0,0]})).setZIndexOffset(live?1600:1400);
+  AUT.mk[k].bindTooltip(anEsc(nom)+' · '+(live?'en direct · '+relT(min):'dernière position · '+relT(min))+(pos[2]?' · ±'+Math.round(pos[2])+' m':''),{direction:'top'})}
  for(const k in AUT.mk)if(!vus.has(k)){AUT.lay.removeLayer(AUT.mk[k]);delete AUT.mk[k]}}
 setInterval(autMaj,20e3);setTimeout(autMaj,4000);
 const vuTxt=d=>{if(!d)return 'jamais vu';const m=(Date.now()-d)/60e3;if(m<6)return '🟢 en ligne';if(m<60)return 'il y a '+Math.round(m)+' min';if(m<1440)return 'il y a '+Math.round(m/60)+' h';const j=Math.round(m/1440);return j<30?'il y a '+j+' j':new Date(d).toLocaleDateString('fr-FR')};
