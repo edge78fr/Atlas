@@ -407,6 +407,8 @@ body.v3on #chB,body.v3on #chP{display:none!important}
    <div class="cou"><label><input id="bkz" type="checkbox"> 🪨 Zones de karst <small>(Wallonie, en direct)</small></label><input id="bkzo" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
    <div class="cou"><label><input id="bkg" type="checkbox"> 〰️ Galeries des grottes (atlas du karst) <small>(Wallonie, en direct)</small></label><input id="bkgo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="bks" type="checkbox"> 📍 Grottes, gouffres, pertes (atlas du karst) <small>(Wallonie, en direct)</small></label><input id="bkso" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
+   <div class="cou"><label><input id="vgr" type="checkbox"> 🏛️ Carrières de marne protégées – Riemst <small>(Flandre, en direct)</small></label><input id="vgro" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
+   <div class="cou"><label><input id="vww" type="checkbox"> 🪖 Souterrains 14-18 protégés <small>(Flandre, en direct)</small></label><input id="vwwo" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
    <h5>📌 Divers</h5>
    <div class="cou"><label><input id="bss" type="checkbox"> 📍 Points BRGM « Dossiers du sous-sol »</label></div>
    <div class="cou"><label><input id="cont" type="checkbox"> 🔲 Contours des plans</label></div></div>
@@ -465,7 +467,7 @@ addEventListener('pagehide',etatSauver);document.addEventListener('visibilitycha
 const store={get(k,d){try{const v=localStorage.getItem('atlas2_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('atlas2_'+k,JSON.stringify(v))}catch(e){}if(!ETAT_GLOB.test(k))etatPlus()}};
 // sans état mémorisé pour ce compte : rien de coché, seulement le satellite récent
 const ETAT_U0=etatU();
-(()=>{if(ETAT_U0&&etatAppliquer(ETAT_U0))return;for(const k of ['adm','aqu','bss','cad','cad2','cvf','eur','gir','bcs','bpm','bpp','bmf','bkz','bkg','bks','igcp','igch','chy','gal','mol','env','a411','bar','fcy','net','zon','anc_on','cont','pva_on'])store.set(k,false);store.set('fonds_actifs',['o']);store.set('fonds_ordre',['o']);store.set('plans',{});store.set('anc_sel',[]);store.set('pva_an',null)})();
+(()=>{if(ETAT_U0&&etatAppliquer(ETAT_U0))return;for(const k of ['adm','aqu','bss','cad','cad2','cvf','eur','gir','bcs','bpm','bpp','bmf','bkz','bkg','bks','vgr','vww','igcp','igch','chy','gal','mol','env','a411','bar','fcy','net','zon','anc_on','cont','pva_on'])store.set(k,false);store.set('fonds_actifs',['o']);store.set('fonds_ordre',['o']);store.set('plans',{});store.set('anc_sel',[]);store.set('pva_an',null)})();
 // ---------- menus repliables : conserve chaque contrôle et ses identifiants ----------
 function initialiserMenusRepliables(){
  const corps=document.getElementById('corps');
@@ -967,6 +969,12 @@ girCb.onchange=e=>{e.target.checked?girL.addTo(map):map.removeLayer(girL);store.
  for(const [id,s,ly,v] of [["bcs", "C", 0, 1], ["bpm", "C", 1, 1], ["bpp", "C", 2, 1], ["bmf", "C", 3, 1], ["bkz", "C", 4, 0.8], ["bkg", "K", 4, 1], ["bks", "K", "0,1", 1]]){const Ly=new ExpL('',{svc:SV[s][0],lyr:String(ly),maxZoom:22,maxNativeZoom:20,minZoom:7,pane:'plans',keepBuffer:1,bounds:[[49.40,2.75],[50.90,6.50]],attribution:SV[s][1]});
   const cb=document.getElementById(id),op=document.getElementById(id+'o');if(!cb||!op)continue;
   cb.checked=store.get(id,false);if(cb.checked)Ly.addTo(map);op.value=store.get(id+'o',v);Ly.setOpacity(+op.value);
+  op.oninput=e=>{Ly.setOpacity(+e.target.value);store.set(id+'o',+e.target.value)};
+  cb.onchange=e=>{e.target.checked?Ly.addTo(map):map.removeLayer(Ly);store.set(id,e.target.checked)}}}
+{for(const [id,f] of [['vgr','178304,178305,21130,2068'],['vww','12431,173143,174052,173172,173632,173631,162647']]){
+  const Ly=L.tileLayer.wms('https://www.mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/ows',{layers:'ps:ps_aandobj',format:'image/png',transparent:true,version:'1.1.1',cql_filter:'aanduid_id IN ('+f+')',maxZoom:22,minZoom:7,pane:'plans',keepBuffer:1,bounds:[[50.65,2.50],[51.55,5.95]],attribution:'Patrimoine protégé © Onroerend Erfgoed (Vlaanderen)'});
+  const cb=document.getElementById(id),op=document.getElementById(id+'o');if(!cb||!op)continue;
+  cb.checked=store.get(id,false);if(cb.checked)Ly.addTo(map);op.value=store.get(id+'o',0.8);Ly.setOpacity(+op.value);
   op.oninput=e=>{Ly.setOpacity(+e.target.value);store.set(id+'o',+e.target.value)};
   cb.onchange=e=>{e.target.checked?Ly.addTo(map):map.removeLayer(Ly);store.set(id,e.target.checked)}}}
 let aquL=null;async function aquOn(){if(!aquL){const b=await lire('aqueducs.json.gz');if(!b)return;const t=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
