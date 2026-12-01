@@ -405,12 +405,12 @@ body.v3on #chB,body.v3on #chP{display:none!important}
    <div class="cou"><label><input id="bpp" type="checkbox"> ❔ Anciens puits de mines possibles <small>(Wallonie, en direct)</small></label><input id="bppo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="bmf" type="checkbox"> 🟤 Minières de fer <small>(Wallonie, en direct)</small></label><input id="bmfo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="bkz" type="checkbox"> 🪨 Zones de karst <small>(Wallonie, en direct)</small></label><input id="bkzo" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
-   <div class="cou"><label><input id="bkg" type="checkbox"> 〰️ Galeries des grottes (atlas du karst) <small>(Wallonie, en direct)</small></label><input id="bkgo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
+   <div class="cou"><label><input id="bkg" type="checkbox"> 〰️ Galeries des grottes (atlas du karst) <small>(Wallonie, en direct)</small></label><button class="bGo" data-b="50.10,4.80,50.60,5.90" data-i="bkg" title="Aller voir sur la carte" style="border:0;background:none;cursor:pointer;padding:0 3px;font-size:14px">📍</button><input id="bkgo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="bks" type="checkbox"> 📍 Grottes, gouffres, pertes (atlas du karst) <small>(Wallonie, en direct)</small></label><input id="bkso" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
-   <div class="cou"><label><input id="vgr" type="checkbox"> 🏛️ Carrières de marne protégées – Riemst <small>(Flandre, en direct)</small></label><input id="vgro" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
-   <div class="cou"><label><input id="vww" type="checkbox"> 🪖 Souterrains 14-18 protégés <small>(Flandre, en direct)</small></label><input id="vwwo" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
+   <div class="cou"><label><input id="vgr" type="checkbox"> 🏛️ Carrières de marne protégées – Riemst <small>(Flandre, en direct)</small></label><button class="bGo" data-b="50.78,5.62,50.845,5.73" data-i="vgr" title="Aller voir sur la carte" style="border:0;background:none;cursor:pointer;padding:0 3px;font-size:14px">📍</button><input id="vgro" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
+   <div class="cou"><label><input id="vww" type="checkbox"> 🪖 Souterrains 14-18 protégés <small>(Flandre, en direct)</small></label><button class="bGo" data-b="50.78,2.80,50.95,3.12" data-i="vww" title="Aller voir sur la carte" style="border:0;background:none;cursor:pointer;padding:0 3px;font-size:14px">📍</button><input id="vwwo" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
    <h5>🇳🇱 Pays-Bas</h5>
-   <div class="cou"><label><input id="nlg" type="checkbox"> 🕳️ Carrières souterraines de calcaire – Limbourg (zones)</label><input id="nlgo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
+   <div class="cou"><label><input id="nlg" type="checkbox"> 🕳️ Carrières souterraines de calcaire – Limbourg (zones)</label><button class="bGo" data-b="50.77,5.64,50.98,5.99" data-i="nlg" title="Aller voir sur la carte" style="border:0;background:none;cursor:pointer;padding:0 3px;font-size:14px">📍</button><input id="nlgo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <h5>📌 Divers</h5>
    <div class="cou"><label><input id="bss" type="checkbox"> 📍 Points BRGM « Dossiers du sous-sol »</label></div>
    <div class="cou"><label><input id="cont" type="checkbox"> 🔲 Contours des plans</label></div></div>
@@ -699,7 +699,7 @@ let fondsOrdre=store.get('fonds_ordre',[]);
 if(!Array.isArray(fondsOrdre))fondsOrdre=[];
 const fondsReg=new Map(),fondsUI=new Map();
 // fonds « de base » : un seul à la fois. Les autres (LiDAR, géologie, hydro…) se superposent.
-const FEXCL=new Set(['o','t','p','yx','w']);
+const FEXCL=new Set(['o','t','p','yx','w','esr']);
 function fondOp(id){
  const old=id===ancienFond||id==='h:'+store.get('epq2','')?store.get('fondo',1):1;
  const v=Number(store.get('fond_op_'+id,old));
@@ -840,6 +840,7 @@ const YandexL=L.TileLayer.extend({createTile(c,done){const cv=document.createEle
  const fin=()=>{if(++k===2)done(ko===2?new Error('yandex'):null,cv)};
  [0,1].forEach(d=>{const im=new Image();im.onload=()=>{ctx.drawImage(im,0,d*256-off);fin()};im.onerror=()=>{ko++;fin()};
   im.src='https://core-sat.maps.yandex.net/tiles?l=sat&x='+c.x+'&y='+(ty+d)+'&z='+c.z+'&lang=fr_FR'});return cv}});
+fondAjouter('esr','🌐 Satellite Esri (monde)',L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{...fondOpt,maxNativeZoom:19,attribution:'© Esri, Maxar, Earthstar Geographics'}),fondsCont);
 fondAjouter('yx','🛰️ Satellite Yandex',new YandexL('',{...fondOpt,maxNativeZoom:19,attribution:'© Yandex'}),fondsCont);
 // un fond « principal » + une liste repliable d'autres dates, comme Satellite IGN
 // range toutes les dates sous Satellite IGN par année (la plus récente en haut)
@@ -937,6 +938,9 @@ const ANC=[
  menuAppliquer();fondSync()}
 fondAjouter('geol','🪨 Carte géologique BRGM 1/50 000',L.tileLayer(g('BRGM_SCAN_D_GEOL50','normal','image/jpeg'),{...fondOpt,maxNativeZoom:15,attribution:'BRGM'}),fondsCont);
 fondAjouter('hydro','💧 Réseau hydrographique IGN',L.tileLayer(g('HYDROGRAPHY.HYDROGRAPHY','normal','image/png').replace('TILEMATRIXSET=PM','TILEMATRIXSET=PM_6_18'),{...fondOpt,minZoom:6,maxNativeZoom:18,attribution:'IGN – BD TOPO Hydrographie'}),fondsCont);
+fondAjouter('bew','🇧🇪 Photo aérienne Wallonie (dernière, SPW)',new ExpL('',{svc:'https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_LAST/MapServer',...fondOpt,maxNativeZoom:20,bounds:[[49.40,2.75],[50.90,6.50]],attribution:'Orthophotos © SPW'}),fondsCont);
+fondAjouter('bvl','🇧🇪 Photo aérienne Flandre (dernière)',L.tileLayer('https://geo.api.vlaanderen.be/OMWRGBMRVL/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=omwrgbmrvl&STYLE=&FORMAT=image/png&TILEMATRIXSET=GoogleMapsVL&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',{...fondOpt,maxNativeZoom:21,bounds:[[50.65,2.50],[51.55,5.95]],attribution:'Orthofoto © Digitaal Vlaanderen'}),fondsCont);
+fondAjouter('nlf','🇳🇱 Photo aérienne Pays-Bas (actuelle)',L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg',{...fondOpt,maxNativeZoom:19,bounds:[[50.70,3.20],[53.60,7.30]],attribution:'Luchtfoto © Beeldmateriaal Nederland (CC BY 4.0)'}),fondsCont);
 fondAjouter('w','⬜ Fond blanc',B.w,fondsCont);
 fondSync();
 // ordre par défaut des fonds (rangement validé par l'utilisateur le 18/11/2026)
@@ -967,8 +971,10 @@ const girO=document.getElementById('giro');girO.value=store.get('giro',1);girL.s
 girO.oninput=e=>{girL.setOpacity(+e.target.value);store.set('giro',+e.target.value)};
 girCb.onchange=e=>{e.target.checked?girL.addTo(map):map.removeLayer(girL);store.set('gir',e.target.checked)};
 // ---------- Belgique : couches du Service géologique de Wallonie, en direct ----------
-{const SV={C:['https://geoservices.wallonie.be/arcgis/rest/services/SOL_SOUS_SOL/CONSULT_SSOL/MapServer','Sous-sol © Service géologique de Wallonie (SPW)'],K:['https://geoservices.wallonie.be/arcgis/rest/services/SOL_SOUS_SOL/KARST/MapServer','Atlas du karst wallon © SPW – CWEPSS (CC BY 4.0)']};
- for(const [id,s,ly,v] of [["bcs", "C", 0, 1], ["bpm", "C", 1, 1], ["bpp", "C", 2, 1], ["bmf", "C", 3, 1], ["bkz", "C", 4, 0.8], ["bkg", "K", 4, 1], ["bks", "K", "0,1", 1]]){const Ly=new ExpL('',{svc:SV[s][0],lyr:String(ly),maxZoom:22,maxNativeZoom:20,minZoom:7,pane:'plans',keepBuffer:1,bounds:[[49.40,2.75],[50.90,6.50]],attribution:SV[s][1]});
+{const ExpD=ExpL.extend({getTileUrl(c){return ExpL.prototype.getTileUrl.call(this,c)+(this.options.dyn?'&dynamicLayers='+encodeURIComponent(this.options.dyn):'')}});
+ const dyn=ids=>JSON.stringify(String(ids).split(',').map(i=>({id:+i,source:{type:'mapLayer',mapLayerId:+i},minScale:0,maxScale:0})));
+ const SV={C:['https://geoservices.wallonie.be/arcgis/rest/services/SOL_SOUS_SOL/CONSULT_SSOL/MapServer','Sous-sol © Service géologique de Wallonie (SPW)'],K:['https://geoservices.wallonie.be/arcgis/rest/services/SOL_SOUS_SOL/KARST/MapServer','Atlas du karst wallon © SPW – CWEPSS (CC BY 4.0)']};
+ for(const [id,s,ly,v] of [["bcs", "C", 0, 1], ["bpm", "C", 1, 1], ["bpp", "C", 2, 1], ["bmf", "C", 3, 1], ["bkz", "C", 4, 0.8], ["bkg", "K", 4, 1], ["bks", "K", "0,1", 1]]){const Ly=new ExpD('',{svc:SV[s][0],lyr:s==='K'?'':String(ly),dyn:s==='K'?dyn(ly):null,maxZoom:22,maxNativeZoom:20,minZoom:7,pane:'plans',keepBuffer:1,bounds:[[49.40,2.75],[50.90,6.50]],attribution:SV[s][1]});
   const cb=document.getElementById(id),op=document.getElementById(id+'o');if(!cb||!op)continue;
   cb.checked=store.get(id,false);if(cb.checked)Ly.addTo(map);op.value=store.get(id+'o',v);Ly.setOpacity(+op.value);
   op.oninput=e=>{Ly.setOpacity(+e.target.value);store.set(id+'o',+e.target.value)};
@@ -1045,6 +1051,7 @@ const eurCb=document.getElementById('eur');eurCb.checked=store.get('eur',false);
 eurCb.onchange=e=>{store.set('eur',e.target.checked);e.target.checked?eurOn():eurMaj()};
 eurSub.forEach(i=>i.onchange=()=>eurL?eurMaj():null);
 {const o=document.getElementById('euro');o.value=store.get('euro',1);o.oninput=e=>{store.set('euro',+e.target.value);eurL&&eurMaj()}}
+document.querySelectorAll('.bGo').forEach(bt=>bt.onclick=e=>{e.preventDefault();e.stopPropagation();const b=bt.dataset.b.split(',').map(Number);map.fitBounds([[b[0],b[1]],[b[2],b[3]]]);const c=document.getElementById(bt.dataset.i);if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event('change'))}});
 // ---------- Pays-Bas : zones des carrières souterraines de calcaire du Limbourg (fichier chiffré, marche hors ligne) ----------
 {let nlL=null;const cb=document.getElementById('nlg'),op=document.getElementById('nlgo');
  const st=v=>{nlL&&nlL.setStyle({opacity:.9*v,fillOpacity:.25*v})};
