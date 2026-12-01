@@ -409,6 +409,8 @@ body.v3on #chB,body.v3on #chP{display:none!important}
    <div class="cou"><label><input id="bks" type="checkbox"> 📍 Grottes, gouffres, pertes (atlas du karst) <small>(Wallonie, en direct)</small></label><input id="bkso" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="vgr" type="checkbox"> 🏛️ Carrières de marne protégées – Riemst <small>(Flandre, en direct)</small></label><input id="vgro" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
    <div class="cou"><label><input id="vww" type="checkbox"> 🪖 Souterrains 14-18 protégés <small>(Flandre, en direct)</small></label><input id="vwwo" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
+   <h5>🇳🇱 Pays-Bas</h5>
+   <div class="cou"><label><input id="nlg" type="checkbox"> 🕳️ Carrières souterraines de calcaire – Limbourg (zones)</label><input id="nlgo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <h5>📌 Divers</h5>
    <div class="cou"><label><input id="bss" type="checkbox"> 📍 Points BRGM « Dossiers du sous-sol »</label></div>
    <div class="cou"><label><input id="cont" type="checkbox"> 🔲 Contours des plans</label></div></div>
@@ -467,7 +469,7 @@ addEventListener('pagehide',etatSauver);document.addEventListener('visibilitycha
 const store={get(k,d){try{const v=localStorage.getItem('atlas2_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('atlas2_'+k,JSON.stringify(v))}catch(e){}if(!ETAT_GLOB.test(k))etatPlus()}};
 // sans état mémorisé pour ce compte : rien de coché, seulement le satellite récent
 const ETAT_U0=etatU();
-(()=>{if(ETAT_U0&&etatAppliquer(ETAT_U0))return;for(const k of ['adm','aqu','bss','cad','cad2','cvf','eur','gir','bcs','bpm','bpp','bmf','bkz','bkg','bks','vgr','vww','igcp','igch','chy','gal','mol','env','a411','bar','fcy','net','zon','anc_on','cont','pva_on'])store.set(k,false);store.set('fonds_actifs',['o']);store.set('fonds_ordre',['o']);store.set('plans',{});store.set('anc_sel',[]);store.set('pva_an',null)})();
+(()=>{if(ETAT_U0&&etatAppliquer(ETAT_U0))return;for(const k of ['adm','aqu','bss','cad','cad2','cvf','eur','gir','bcs','bpm','bpp','bmf','bkz','bkg','bks','vgr','vww','nlg','igcp','igch','chy','gal','mol','env','a411','bar','fcy','net','zon','anc_on','cont','pva_on'])store.set(k,false);store.set('fonds_actifs',['o']);store.set('fonds_ordre',['o']);store.set('plans',{});store.set('anc_sel',[]);store.set('pva_an',null)})();
 // ---------- menus repliables : conserve chaque contrôle et ses identifiants ----------
 function initialiserMenusRepliables(){
  const corps=document.getElementById('corps');
@@ -505,7 +507,7 @@ function initialiserMenusRepliables(){
    if(details.open){document.querySelectorAll('details.rub').forEach(d=>{if(d!==details&&d.open)d.open=false});setTimeout(()=>{try{summary.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}},30)}else{try{summary.scrollIntoView({block:'nearest'})}catch(e){}}});
  });
  const fondBody=document.querySelector('#rub-couches > .rub-body');
- const noms=['cadastre','carrieres','aqueducs','belgique','divers'];
+ const noms=['cadastre','carrieres','aqueducs','belgique','paysbas','divers'];
  let sousCorps=null,index=0;
  for(const enfant of [...fondBody.childNodes]){
   if(enfant.nodeType===1&&enfant.matches('h5')){
@@ -1043,6 +1045,16 @@ const eurCb=document.getElementById('eur');eurCb.checked=store.get('eur',false);
 eurCb.onchange=e=>{store.set('eur',e.target.checked);e.target.checked?eurOn():eurMaj()};
 eurSub.forEach(i=>i.onchange=()=>eurL?eurMaj():null);
 {const o=document.getElementById('euro');o.value=store.get('euro',1);o.oninput=e=>{store.set('euro',+e.target.value);eurL&&eurMaj()}}
+// ---------- Pays-Bas : zones des carrières souterraines de calcaire du Limbourg (fichier chiffré, marche hors ligne) ----------
+{let nlL=null;const cb=document.getElementById('nlg'),op=document.getElementById('nlgo');
+ const st=v=>{nlL&&nlL.setStyle({opacity:.9*v,fillOpacity:.25*v})};
+ async function on(){if(!nlL){const b=await lire('nl_groeven.json.gz');if(!b)return;const t=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  nlL=L.geoJSON(JSON.parse(t),{pane:'cadp',attribution:'Zones © Provincie Limburg (publication officielle 2026)',style:{color:'#b03a2e',weight:1.5,fillColor:'#e74c3c',fillOpacity:.25,opacity:.9}}).bindTooltip('Carrière souterraine de calcaire (zone) – Limbourg (Pays-Bas)',{sticky:true})}
+  st(+op.value);if(cb.checked)nlL.addTo(map)}
+ cb.checked=store.get('nlg',false);op.value=store.get('nlgo',1);
+ op.oninput=e=>{st(+e.target.value);store.set('nlgo',+e.target.value)};
+ cb.onchange=e=>{store.set('nlg',e.target.checked);e.target.checked?on():(nlL&&map.removeLayer(nlL))};
+ window.nlgOn=on}
 const zonCb=document.getElementById('zon');zonCb.checked=store.get('zon',false);
 zonCb.onchange=e=>{store.set('zon',e.target.checked);e.target.checked?zonOn():(zonL&&map.removeLayer(zonL))};
 
@@ -1338,7 +1350,7 @@ setInterval(()=>{const r=document.getElementById('rub-favoris');if(r&&r.open)fav
 favAff();
 {const ip0=initPlans;initPlans=function(...x){const r=ip0.apply(this,x);try{favAff();if(favMode)favStars()}catch(e){}return r}}
 const memDK=()=>{try{return sessionStorage.getItem('atlas_dk')||localStorage.getItem('atlas_dk')}catch(e){return null}};
-async function demarre(dk){await cles(dk);setTimeout(anSyncInit,500);const buf=await lire('plans.json');if(!buf)throw 'données';document.getElementById('lock').style.display='none';if(zonCb.checked)zonOn();if(eurCb.checked)eurOn();if(cvfCb.checked)cvfOn();if(aquCb.checked)aquOn();{const pj=JSON.parse(new TextDecoder().decode(buf));try{await upFusion(pj)}catch(e){}try{nvCalc(pj.plans)}catch(e){}initPlans(pj);setTimeout(upDroitsMaj,3000);setTimeout(()=>{try{nvPopup()}catch(e){}},1200)}fondsReg.forEach(l=>{if(l instanceof PlanL&&map.hasLayer(l))l.onAdd()});if(!navigator.onLine)setTimeout(hlVueHL,50)}
+async function demarre(dk){await cles(dk);setTimeout(anSyncInit,500);const buf=await lire('plans.json');if(!buf)throw 'données';document.getElementById('lock').style.display='none';if(zonCb.checked)zonOn();if(document.getElementById('nlg').checked)nlgOn();if(eurCb.checked)eurOn();if(cvfCb.checked)cvfOn();if(aquCb.checked)aquOn();{const pj=JSON.parse(new TextDecoder().decode(buf));try{await upFusion(pj)}catch(e){}try{nvCalc(pj.plans)}catch(e){}initPlans(pj);setTimeout(upDroitsMaj,3000);setTimeout(()=>{try{nvPopup()}catch(e){}},1200)}fondsReg.forEach(l=>{if(l instanceof PlanL&&map.hasLayer(l))l.onAdd()});if(!navigator.onLine)setTimeout(hlVueHL,50)}
 let mode='u',DKtmp=null;const $id=i=>document.getElementById(i);
 function lockMode(m,txt){mode=m;$id('modeU').style.display=m==='u'?'':'none';$id('modeC').style.display=m==='c'?'':'none';$id('modeN').style.display=m==='n'?'':'none';
  $id('bGo').textContent=m==='u'?'Se connecter':m==='c'?'Valider le code':'Envoyer ma demande';$id('basc').textContent=m==='u'?"Pas encore de compte ? Entre le code d'accès":'← Retour à la connexion';
