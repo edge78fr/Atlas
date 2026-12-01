@@ -939,7 +939,6 @@ const ANC=[
  menuAppliquer();fondSync()}
 fondAjouter('geol','🪨 Carte géologique BRGM 1/50 000',L.tileLayer(g('BRGM_SCAN_D_GEOL50','normal','image/jpeg'),{...fondOpt,maxNativeZoom:15,attribution:'BRGM'}),fondsCont);
 fondAjouter('hydro','💧 Réseau hydrographique IGN',L.tileLayer(g('HYDROGRAPHY.HYDROGRAPHY','normal','image/png').replace('TILEMATRIXSET=PM','TILEMATRIXSET=PM_6_18'),{...fondOpt,minZoom:6,maxNativeZoom:18,attribution:'IGN – BD TOPO Hydrographie'}),fondsCont);
-fondAjouter('bew','🇧🇪 Photo aérienne Wallonie (dernière, SPW)',new ExpL('',{svc:'https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_LAST/MapServer',...fondOpt,maxNativeZoom:20,bounds:[[49.40,2.75],[50.90,6.50]],attribution:'Orthophotos © SPW'}),fondsCont);
 fondAjouter('bvl','🇧🇪 Photo aérienne Flandre (dernière)',L.tileLayer('https://geo.api.vlaanderen.be/OMWRGBMRVL/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=omwrgbmrvl&STYLE=&FORMAT=image/png&TILEMATRIXSET=GoogleMapsVL&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',{...fondOpt,maxNativeZoom:21,bounds:[[50.65,2.50],[51.55,5.95]],attribution:'Orthofoto © Digitaal Vlaanderen'}),fondsCont);
 fondAjouter('nlf','🇳🇱 Photo aérienne Pays-Bas (actuelle)',L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg',{...fondOpt,maxNativeZoom:19,bounds:[[50.70,3.20],[53.60,7.30]],attribution:'Luchtfoto © Beeldmateriaal Nederland (CC BY 4.0)'}),fondsCont);
 fondAjouter('w','⬜ Fond blanc',B.w,fondsCont);
@@ -966,6 +965,7 @@ igchCb.onchange=e=>{e.target.checked?igch.addTo(map):map.removeLayer(igch);store
 const ExpL=L.TileLayer.extend({getTileUrl(c){const C=2*Math.PI*6378137,t=C/2**c.z;
  const b=[c.x*t-C/2,C/2-(c.y+1)*t,(c.x+1)*t-C/2,C/2-c.y*t].map(v=>v.toFixed(2)).join(',');
  return this.options.svc+'/export?bbox='+b+'&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image'+(this.options.lyr?'&layers=show:'+this.options.lyr:'')}});
+fondAjouter('bew','🇧🇪 Photo aérienne Wallonie (dernière, SPW)',new ExpL('',{svc:'https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_LAST/MapServer',...fondOpt,maxNativeZoom:20,bounds:[[49.40,2.75],[50.90,6.50]],attribution:'Orthophotos © SPW'}),fondsCont);
 const girL=new ExpL('',{svc:'https://sig.gironde.fr/arcgis/rest/services/bcs_carsou_visu/MapServer',lyr:'0,1,2,14,15',maxZoom:22,maxNativeZoom:20,minZoom:9,pane:'plans',keepBuffer:1,bounds:[[44.15,-1.30],[45.60,0.35]],attribution:'Carrières © Département de la Gironde'});
 const girCb=document.getElementById('gir');girCb.checked=store.get('gir',false);if(girCb.checked)girL.addTo(map);
 const girO=document.getElementById('giro');girO.value=store.get('giro',1);girL.setOpacity(+girO.value);
