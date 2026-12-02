@@ -1505,10 +1505,10 @@ function plSelApplique(){const box=document.getElementById('plans'),ps=document.
  const sd=document.getElementById('selDep'),sc=document.getElementById('selCom');
  sd.innerHTML=dl.map(d=>`<option value="${E(dn(d))}"${d===dep?' selected':''}>${E(dn(d))} (${nb(d)})</option>`).join('');
  deps.forEach(d=>{d.style.display=d===dep?'':'none'});dep.open=true;
- const cs=[...dep.querySelectorAll('details.com')].filter(c=>nb(c));let com=S.dep===dn(dep)?(S.com||''):'';if(com&&!cs.some(c=>c.dataset.c===com))com='';
- sc.innerHTML=`<option value="">Toutes les villes (${nb(dep)})</option>`+cs.map(c=>`<option value="${E(c.dataset.c)}"${c.dataset.c===com?' selected':''}>${E(c.dataset.c)} (${nb(c)})</option>`).join('');
- dep.querySelectorAll('details.com').forEach(c=>{const ok=cs.includes(c)&&(!com||c.dataset.c===com);c.style.display=ok?'':'none';if(com&&ok)c.open=true});
- box.classList.toggle('selc',!!com)}
+ const cs=[...dep.querySelectorAll('details.com')].filter(c=>nb(c));let com=S.dep===dn(dep)?(S.com||''):'';if(com&&!cs.some(c=>c.dataset.c===com))com='';if(!com&&cs.length===1)com=cs[0].dataset.c;
+ sc.innerHTML=`<option value="" disabled${com?'':' selected'}>— Choisis une ville —</option>`+cs.map(c=>`<option value="${E(c.dataset.c)}"${c.dataset.c===com?' selected':''}>${E(c.dataset.c)} (${nb(c)})</option>`).join('');
+ dep.querySelectorAll('details.com').forEach(c=>{const ok=!!com&&c.dataset.c===com;c.style.display=ok?'':'none';if(ok)c.open=true});
+ box.classList.toggle('selc',true);document.getElementById('plSelBar').style.display=com?'':'none'}
 function plSelLignes(){return P.filter(p=>p.ui&&p.ui.row&&!p.ui.row.dataset.hid&&p.ui.row.offsetParent!==null)}
 {const o=pmApplique;pmApplique=function(){const r=o.apply(this,arguments);try{plSelApplique()}catch(e){}return r}}
 document.getElementById('selDep').onchange=e=>{store.set('plSel',{dep:e.target.value,com:''});plSelApplique()};
