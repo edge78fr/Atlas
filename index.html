@@ -433,7 +433,7 @@ body.v3on #chB,body.v3on #chP{display:none!important}
     <button id="impAnn">✖ Abandonner</button>
    </div><div id="impMsg" class="impTxt"></div></div>
   <div class="sec"><h4>✏️ Terrain</h4>
-   <details class="tgH" id="tgOutils"><summary><span>🧰 Outils</span></summary><div class="tgH-b outils"><button id="bPdr" title="Pas + boussole, sans GPS">🧭 Navigation à l’estime</button><button id="bMes" title="Clique pour poser des points, double-clic ou Échap pour finir">📏 Mesurer</button><button id="bSurf" title="Pose les coins de la zone : la surface se calcule en direct">📐 Surface</button><button id="bPva" title="Photos aériennes IGN de 1919 à aujourd’hui : touche la carte pour voir les photos prises à cet endroit">🛩️ Photos aériennes</button><button id="bAlt" title="Touche la carte : altitude du sol, et du toit ou de l’arbre s’il y en a un (LiDAR HD IGN)">⛰️ Altitude</button></div><div id="pvaRow" style="display:none;margin-top:6px"><input id="pva" type="checkbox" hidden><div class="leg" id="pvaBox" style="font-size:12px;margin:4px 0 4px 4px"></div></div></details>
+   <details class="tgH" id="tgOutils"><summary><span>🧰 Outils</span></summary><div class="tgH-b outils"><button id="bPdr" title="Pas + boussole, sans GPS">🧭 Navigation à l’estime</button><button id="bMes" title="Clique pour poser des points, double-clic ou Échap pour finir">📏 Mesurer</button><button id="bSurf" title="Pose les coins de la zone : la surface se calcule en direct">📐 Surface</button><button id="bPva" title="Photos aériennes IGN de 1919 à aujourd’hui : touche la carte pour voir les photos prises à cet endroit">🛩️ Photos aériennes</button><button id="bTpas" title="Dessine ton chemin sur la carte avec le GPS, en pointillés (écran allumé, atlas ouvert)">👣 Trace de pas</button><button id="bAlt" title="Touche la carte : altitude du sol, et du toit ou de l’arbre s’il y en a un (LiDAR HD IGN)">⛰️ Altitude</button></div><div id="pvaRow" style="display:none;margin-top:6px"><input id="pva" type="checkbox" hidden><div class="leg" id="pvaBox" style="font-size:12px;margin:4px 0 4px 4px"></div></div></details>
    <details class="tgH" id="tgPlans"><summary><span>🗂️ Mes plans de terrain</span><button id="grpNew" class="tgNew">➕ Nouveau plan</button></summary><div id="grpList"></div></details>
    <div style="display:none"><button id="anAdd"></button><button id="trNew"></button><button id="trIco"></button><button id="bRid"></button><div id="visBox"><input type="checkbox" id="visAn"><input type="checkbox" id="visTr"><input type="checkbox" id="visDot"></div><div id="trBox"><div id="trList"></div></div><div id="anList"></div></div>
    <div class="tgSync"><span id="trEtat"></span><span id="anSync"></span></div></div>
@@ -1648,6 +1648,30 @@ async function pdrStart(){
  const st=store.get('pdr_etat',null);
  if(st&&st.pos&&confirm('Reprendre le parcours en cours ('+st.pas+' pas) ?')){Object.assign(PDR,{pos:st.pos,trace:st.trace||[st.pos],pas:st.pas,dist:st.dist,depuis:st.depuis});pdrDessine();map.setView(PDR.pos,Math.max(map.getZoom(),19))}
  else{PDR.pas=0;PDR.dist=0;PDR.depuis=0;PDR.trace=[];pdrPlacer('Touche ta position de départ sur le plan',p=>{PDR.pos=p;PDR.trace=[p];pdrDessine();map.setView(p,Math.max(map.getZoom(),19))})}}
+// ---------- 👣 Trace de pas : le chemin GPS se dessine en pointillés (écran allumé, atlas ouvert) ----------
+const TP={on:false,id:null,p:[],acc:null,wl:null,ln:null,mk:null},bTpas=document.getElementById('bTpas');
+function tpDessine(){if(!TP.ln){TP.ln=L.polyline([],{color:'#e11d48',weight:4,dashArray:'2 9',lineCap:'round',interactive:false}).addTo(map);TP.mk=L.circleMarker([0,0],{radius:6,color:'#fff',weight:2,fillColor:'#e11d48',fillOpacity:1,interactive:false})}
+ TP.ln.setLatLngs(TP.p);if(TP.p.length){TP.mk.setLatLng(TP.p[TP.p.length-1]);if(!map.hasLayer(TP.mk))TP.mk.addTo(map)}
+ bTpas.textContent=TP.on?'✔ Arrêter la trace ('+trLong(TP.p.length>1?TP.p:[[0,0]])+')':'👣 Trace de pas'}
+async function tpVeille(on){try{if(on&&'wakeLock' in navigator&&!TP.wl){TP.wl=await navigator.wakeLock.request('screen');TP.wl.addEventListener('release',()=>TP.wl=null)}else if(!on&&TP.wl){await TP.wl.release();TP.wl=null}}catch(e){}}
+function tpGarde(){store.set('tpas',TP.on?{p:TP.p.slice(-5000)}:null)}
+function tpStart(reprise){if(!navigator.geolocation){alert('Localisation indisponible sur cet appareil.');return}TP.on=true;TP.p=reprise||[];bTpas.classList.add('on');tpVeille(true);
+ info.textContent='👣 Trace en cours : garde l’écran allumé et l’atlas ouvert. Recherche du GPS…';
+ TP.id=navigator.geolocation.watchPosition(g=>{const ll=[+g.coords.latitude.toFixed(7),+g.coords.longitude.toFixed(7)],a=g.coords.accuracy;TP.acc=a;
+   if(a>35){info.textContent='👣 Signal GPS faible (±'+Math.round(a)+' m) : j’attends un meilleur signal…';return}
+   const der=TP.p[TP.p.length-1];if(!der||map.distance(der,ll)>=Math.max(3,a/2)){TP.p.push(ll);tpGarde()}
+   if(/^👣/.test(info.textContent))info.textContent='👣 Trace : '+trLong(TP.p.length>1?TP.p:[ll])+' · précision ±'+Math.round(a)+' m';tpDessine()},
+  e=>{if(e.code===1){tpFin(true);info.textContent='Localisation refusée : autorise-la pour ce site dans les réglages du téléphone.'}},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+ tpGarde();tpDessine()}
+function tpFin(sans){if(TP.id!==null)navigator.geolocation.clearWatch(TP.id);TP.id=null;TP.on=false;bTpas.classList.remove('on');tpVeille(false);
+ if(!sans&&TP.p.length>1){const n=prompt('Enregistrer ce chemin ('+trLong(TP.p)+') ? Donne-lui un nom :','Trace '+new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));
+  if(n!==null){TRC.push({id:trId(),k:'l',p:TP.p.slice(),c:'#e11d48',s:'t',t:n.trim()||'Trace',g:grpCour()||undefined,d:Date.now()});grpMontre(grpCour());trSave();trDessine();info.textContent='👣 Trace enregistrée dans tes plans de terrain.'}
+  else if(!confirm('Effacer ce chemin sans l’enregistrer ?')){tpStart(TP.p);return}}
+ TP.p=[];tpGarde();if(TP.ln){map.removeLayer(TP.ln);TP.ln=null}if(TP.mk){map.removeLayer(TP.mk);TP.mk=null}if(/^👣 Trace (en cours|:)|Signal GPS faible/.test(info.textContent))info.textContent='';tpDessine()}
+bTpas.onclick=()=>{TP.on?tpFin():tpStart()};
+document.addEventListener('visibilitychange',()=>{if(TP.on&&document.visibilityState==='visible')tpVeille(true)});
+{const st=store.get('tpas',null);if(st&&st.p&&st.p.length)setTimeout(()=>{if(confirm('Reprendre ta trace de pas en cours ('+trLong(st.p.length>1?st.p:[st.p[0]])+') ?'))tpStart(st.p);else{store.set('tpas',null)}},2500)}
+
 function pdrStop(){if(PDR.trace.length>1&&!confirm('Arrêter la navigation ? (pense à 💾 Enregistrer le parcours avant)'))return;PDR.on=false;PDR.attente=null;pdrB.classList.remove('on');setTimeout(pdrVis,0);
  removeEventListener('devicemotion',pdrMouv);removeEventListener('deviceorientationabsolute',pdrOri);removeEventListener('deviceorientation',pdrOri);
  [PDR.mk,PDR.cc,PDR.ln].forEach(l=>l&&map.removeLayer(l));PDR.mk=PDR.cc=PDR.ln=null;PDR.pos=null;store.set('pdr_etat',null);pdrBar.style.display='none';map.getContainer().style.cursor='';if(GPS.id===null)gpsVeille(false)}
