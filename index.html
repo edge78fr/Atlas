@@ -414,7 +414,7 @@ body.v3on #chB,body.v3on #chP{display:none!important}
    <div class="cou"><label><input id="bks" type="checkbox"> 📍 Grottes, gouffres, pertes (atlas du karst) <small>(Wallonie, en direct)</small></label><input id="bkso" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
 </div>
   <div class="sec"><h4>📐 Plans <span id="nbp" style="text-transform:none;color:#999"></span></h4>
-   <div id="ordre"></div><div id="plOng"><button data-o="ici" class="on">📍 Ici <span id="nIci"></span></button><button data-o="tous">📂 Tous les plans</button></div><input id="filtre" placeholder="🔍 Chercher un plan, une commune…"><div id="plSel" style="display:none"><label><b>Département</b><select id="selDep"></select></label><label><b>Ville</b><select id="selCom"></select></label><div id="plSelBar"><button data-a="on">Charger ces plans</button><button data-a="off">Décharger ces plans</button><button data-a="voir">Voir</button></div></div><div id="plIci"></div><div id="plans">Chargement…</div><details id="supBox" style="display:none"><summary></summary><div></div></details>
+   <div id="ordre"></div><div id="plOng"><button data-o="ici" class="on">📍 Ici <span id="nIci"></span></button><button data-o="tous">📂 Tous les plans</button></div><input id="filtre" placeholder="🔍 Chercher un plan, une commune…"><div id="plSel" style="display:none"><label><b>Département</b><select id="selDep"></select></label><label><b>Ville</b><select id="selCom"></select></label><div id="plSelBar"><button data-a="on">Charger ces plans</button><button data-a="off">Décharger ces plans</button><button data-a="voir">Voir</button></div></div><div id="plIci"></div><div id="plans">Chargement…</div>
    <button id="tout0" title="Décharger tous les plans">Tout décharger</button></div>
   <div class="sec"><h4>📍 Caler un plan</h4>
    <div id="impVide">
@@ -1473,7 +1473,7 @@ function initPlans(j){
    const r=document.createElement('div');r.className='plan';r.dataset.nom=sansAcc(p.nom+' '+dep);
    r.innerHTML=`<input type="checkbox" title="Charger / décharger"><span class="nom" title="Aller sur ${p.nom}">${p.nom}</span><span class="badge" title="${p.t||''}">${p.ok||'•'}</span><button title="Aller sur ce plan">Aller</button><button class="aj"></button><button class="aj rn" title="Renommer ce plan">✏️</button><button class="sup" title="Supprimer ce plan de l'atlas (sur tous les appareils, restaurable)">🗑</button><input type="range" min="0" max="1" step="0.05" value="${p.op}" title="Transparence">`;
    const [cb,nm,,bt,aj,rn,sp,rg]=r.children;if(NV.ids.has(p.id)){r.classList.add('nv');r.title=NV.ids.get(p.id)+' depuis ta dernière visite'}
-   sp.onclick=()=>{if(!confirm('Supprimer « '+p.nom+' » de l\'atlas ?\n(Il disparaît sur tous tes appareils ; tu peux le restaurer en bas de la liste.)'))return;pmSet(p.id,1)};p.ui={cb,row:r,aj};ajBtn(p);
+   sp.onclick=()=>{if(!UP.admin)return;if(!confirm('Supprimer « '+p.nom+' » de l\'atlas pour TOUT LE MONDE ?\n(Il disparaît tout de suite. Il sera effacé de GitHub 1 jour après.)'))return;pmSet(p.id,1)};p.ui={cb,row:r,aj};ajBtn(p);
    rn.onclick=()=>{const v=prompt('Nouveau nom (vide = nom d\'origine) :',p.nom);if(v===null)return;const t=v.trim();store.set('nom_'+p.id,t&&t!==p.nomO?t:null);p.nom=t||p.nomO;nm.textContent=p.nom;nm.title='Aller sur '+p.nom;r.dataset.nom=sansAcc(p.nom+' '+dep);p.poly&&p.poly.setTooltipContent(p.nom);ordreMaj()};
    aj.onclick=()=>{if(verrou(p)){if(confirm('« '+p.nom+' » est verrouillé. Le déverrouiller pour l\'ajuster ?')){store.set('lock_'+p.id,false);ajBtn(p)}return}if(adjEd)adjFin(false);adjDebut(p);plier()};
    cb.onchange=()=>cb.checked?charge(p,false):decharge(p);
@@ -1481,7 +1481,7 @@ function initPlans(j){
    rg.oninput=()=>{p.op=+rg.value;p.layer&&p.layer.setOpacity(p.op);sauve()};
    comDe(p).appendChild(r);if(p.com)nm.textContent=courtNom(p);r.dataset.nom=sansAcc(p.nom+' '+dep+' '+(p.com||''));
    {const dt=document.createElement('button');dt.className='dots';dt.title='Options';dt.textContent='⋯';r.insertBefore(dt,rg);
-    dt.onclick=e=>{e.stopPropagation();popMenu(dt,[['🔍 Aller sur ce plan',()=>bt.click()],[aj.textContent==='🔒'?'🔒 Déverrouiller / ajuster':'🎯 Ajuster la position',()=>aj.click()],['✏️ Renommer',()=>rn.click()],...(p.u?[['📍 Modifier le calage',()=>{impModifier(p);}]]:[]),upPeutSuppr(p)?['🗑 Supprimer pour tout le monde…',()=>upSupprimer(p),1]:['🗑 Supprimer de l\'atlas…',()=>sp.click(),1]])}}
+    dt.onclick=e=>{e.stopPropagation();popMenu(dt,[['🔍 Aller sur ce plan',()=>bt.click()],[aj.textContent==='🔒'?'🔒 Déverrouiller / ajuster':'🎯 Ajuster la position',()=>aj.click()],['✏️ Renommer',()=>rn.click()],...(p.u?[['📍 Modifier le calage',()=>{impModifier(p);}]]:[]),...(upPeutSuppr(p)?[['🗑 Supprimer pour tout le monde…',()=>upSupprimer(p),1]]:(!p.u&&UP.admin)?[['🗑 Supprimer de l\'atlas…',()=>sp.click(),1]]:[])])}}
    if(p.contour){p.poly=L.polygon(p.multi?p.contour.map(r=>[r.map(c=>[c[1],c[0]])]):p.contour.map(c=>[c[1],c[0]]),{pane:'cont',color:'#d60',weight:2,fillColor:'#f90',fillOpacity:.15}).bindTooltip(p.nom,{sticky:true,className:'contour-lbl'});
     p.poly.on('click',e=>{L.DomEvent.stop(e);p.layer?decharge(p):charge(p,false)});contours.addLayer(p.poly)}
    if(s.on&&!pmMasque(p.id))charge(p,false)});
@@ -1807,9 +1807,6 @@ function pmSet(id,v){const x=PM.find(y=>y.id===id);if(x){x.del=v;x.d=Date.now()}
 function pmApplique(){if(!P.length||!P[0].ui)return;
  P.forEach(p=>{const h=pmMasque(p.id);if(h&&p.layer)decharge(p);p.ui.row.dataset.hid=h?'1':'';p.ui.row.style.display=h?'none':'';if(p.poly){if(h)contours.removeLayer(p.poly);else if(!contours.hasLayer(p.poly))contours.addLayer(p.poly)}});
  document.querySelectorAll('details.dep').forEach(d=>{const rs=[...d.querySelectorAll('.plan')],n=rs.filter(r=>!r.dataset.hid).length;d.style.display=n?'':'none';const c=d.querySelector(':scope>summary span:last-child');if(c)c.textContent=n});try{comMaj()}catch(e){};try{iciMaj()}catch(e){}
- const box=document.getElementById('supBox'),hs=P.filter(p=>pmMasque(p.id)).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));box.style.display=hs.length?'':'none';
- box.firstChild.textContent='🗑 Plans supprimés ('+hs.length+')';const l=box.lastChild;l.innerHTML='';
- hs.forEach(p=>{const d=document.createElement('div');d.className='pl';d.innerHTML='<span></span><button>Restaurer</button>';d.firstChild.textContent=p.nom;d.lastChild.onclick=()=>pmSet(p.id,0);l.appendChild(d)});
  majNb();ordreMaj()}
 async function pmSync(){if(!NTOK)return;for(let k=0;k<3;k++){
   const f=await nGet(NSITE+'.hidden');const rem=f?await nDec(f.content):[];pmSha=f&&f.sha;
@@ -1817,6 +1814,35 @@ async function pmSync(){if(!NTOK)return;for(let k=0;k<3;k++){
   if(sig(mer)!==sig(PM)){PM=mer;store.set('masques',PM);pmApplique()}
   if(sig(mer)!==sig(rem)){const r=await nPut(NSITE+'.hidden',await nEnc(mer),pmSha,'plans supprimés');if(r==='conflit')continue;pmSha=r}
   break}}
+
+// ---------- effacement GitHub des plans supprimés (admin seulement, 1 jour après) ----------
+// La clé admin reste seulement dans le navigateur de l'admin (jamais partagée avec les membres).
+const ADM_KEY='atlas_adm_gh',admTok=()=>{try{return localStorage.getItem(ADM_KEY)}catch(e){return null}};
+const PREPO=['edge78fr/Atlas','edge78fr/data2','edge78fr/data3','edge78fr/data1'];let pgEnCours=false;
+async function agh(repo,path,opt={}){const r=await fetch('https://api.github.com/repos/'+repo+path,{...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+admTok(),...(opt.body?{'Content-Type':'application/json'}:{})},cache:'no-store'});
+ if(r.status===422||r.status===409)throw new Error('conflit');if(!r.ok)throw new Error(r.status===401||r.status===403||r.status===404?'droits':'GitHub '+r.status);return r.json()}
+const pmDus=()=>PM.filter(x=>x.del&&!x.pg&&Date.now()-(x.d||0)>864e5);
+async function pmPurge(){if(pgEnCours||!UP.admin||!admTok())return;const dus=pmDus();if(!dus.length)return;pgEnCours=true;
+ try{for(const x of dus){await pmEfface(x.id);x.pg=1;x.d=Date.now();store.set('masques',PM);if(NTOK)await pmSync()}info.textContent='🗑 '+dus.length+' plan(s) supprimé(s) effacé(s) de GitHub.'}
+ catch(e){info.textContent=e.message==='droits'?'Effacement GitHub : la clé admin n’a pas les droits (Atlas, data1, data2, data3).':'Effacement GitHub en pause : '+e.message}finally{pgEnCours=false}}
+async function pmEfface(id){const nf=await nomF('plans.json'),pth=`t/${nf.slice(0,2)}/${nf}`;let pl,reste;
+ for(let k=0;;k++){const f=await agh(PREPO[0],'/contents/'+pth+'?ref=main');const bl=f.content||(await agh(PREPO[0],'/git/blobs/'+f.sha)).content;
+  const pj=JSON.parse(new TextDecoder().decode(await upDech(b64d(bl.replace(/\s/g,'')))));pl=pj.plans.find(p=>p.id===id);if(!pl)return;
+  reste=pj.plans.filter(p=>p.id!==id);pj.plans=reste;
+  try{await agh(PREPO[0],'/contents/'+pth,{method:'PUT',body:JSON.stringify({message:'Plan supprimé : '+id,content:await b64big(await upChiffre(te.encode(JSON.stringify(pj)))),sha:f.sha})});break}
+  catch(e){if(e.message!=='conflit'||k>3)throw e;await dodo(2000)}}
+ if(!pl.d||!pl.bbox||reste.some(p=>p.d===pl.d&&(p.o||0)===(pl.o||0)))return;
+ const repo=PREPO[pl.o||0],noms=new Set(),bb=pl.bbox;
+ for(let z=pl.minNat||15;z<=(pl.nat||19);z++){const [x0,y0]=hlT(bb[3],bb[0],z),[x1,y1]=hlT(bb[1],bb[2],z);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)noms.add(await nomF(`${pl.d}/${z}/${x}/${y}`))}
+ const pref=new Set([...noms].map(n=>n.slice(0,2)));
+ for(let k=0;;k++){const head=(await agh(repo,'/git/ref/heads/main')).object.sha,com=await agh(repo,'/git/commits/'+head);
+  const t=(await agh(repo,'/git/trees/'+com.tree.sha)).tree.find(e=>e.path==='t');if(!t)return;const del=[];
+  for(const e of (await agh(repo,'/git/trees/'+t.sha)).tree){if(!pref.has(e.path))continue;const st=await agh(repo,'/git/trees/'+e.sha);if(st.truncated)throw new Error('liste trop longue');
+   for(const g of st.tree)if(noms.has(g.path))del.push(`t/${e.path}/${g.path}`)}
+  if(!del.length)return;let base=com.tree.sha;
+  for(let i=0;i<del.length;i+=2000)base=(await agh(repo,'/git/trees',{method:'POST',body:JSON.stringify({base_tree:base,tree:del.slice(i,i+2000).map(path=>({path,mode:'100644',type:'blob',sha:null}))})})).sha;
+  const nc=await agh(repo,'/git/commits',{method:'POST',body:JSON.stringify({message:'Tuiles du plan supprimé effacées : '+id,tree:base,parents:[head]})});
+  try{await agh(repo,'/git/refs/heads/main',{method:'PATCH',body:JSON.stringify({sha:nc.sha,force:false})});return}catch(e){if(e.message!=='conflit'||k>3)throw e;await dodo(2000)}}}
 // ---------- comptes (pseudo + mot de passe) ----------
 async function uEcrire(maj){for(let k=0;k<3;k++){const g=await nGet(NSITE+'.users');const F=g?{...JSON.parse(new TextDecoder().decode(b64d(g.content.replace(/\s/g,'')))),sha:g.sha}:{u:{},sha:null};maj(F.u);const r=await nPut(NSITE+'.users',n64e(te.encode(JSON.stringify({v:1,u:F.u}))),F.sha,'comptes');if(r!=='conflit')return;}throw new Error('conflit')}
 async function uEntree(pseudo,mdp,admin,dkx){const h=await uHash(pseudo),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -1833,7 +1859,10 @@ async function cptAff(){const el=document.getElementById('cpt');if(!el)return;
   else h+='<div style="margin-top:6px;color:#888">Aucune demande en attente.</div>';
   let VU={};try{VU=(await vuLire()).m}catch(_){}
   h+='<div style="margin-top:6px;font-weight:600">Comptes</div>';for(const [k,e] of ok)h+=`<div class="l"><span>${(VU[k]&&Date.now()-VU[k].d<6*60e3)?'🟢 ':''}${anEsc(await nom(e))}${e.a?' 👑':''} <small style="color:#888">${(VU[k]&&Date.now()-VU[k].d<6*60e3)?'en ligne':vuTxt(VU[k]&&VU[k].d)}${VU[k]&&VU[k].a?' · '+VU[k].a:''}</small>${(VU[k]&&Date.now()-VU[k].d<6*60e3&&VU[k].o&&VU[k].o.length)?'<div style="font-size:11.5px;color:#555;margin:1px 0 2px 18px;line-height:1.35">'+VU[k].o.map(anEsc).join('<br>')+'</div>':''}</span>${k===hm?'':`<span><button data-a="${k}">${e.a?'Retirer admin':'Admin'}</button><button data-d="${k}">Supprimer</button></span>`}</div>`}
+ if(admin){const n=PM.filter(x=>x.del&&!x.pg).length;h+=`<div style="margin-top:8px;font-weight:600">🗑 Effacement GitHub des plans supprimés</div><div style="font-size:12px;color:#555">${admTok()?'Clé admin enregistrée sur cet appareil ✅':'Pas de clé admin sur cet appareil : les plans supprimés restent cachés mais pas effacés.'}${n?' · '+n+' en attente':''}</div><div><input id="cAdm" type="password" autocomplete="off" placeholder="Coller la clé admin GitHub"><button id="cAdmOk">Enregistrer</button>${admTok()?'<button id="cAdmX">Retirer</button>':''}</div>`}
  h+='<div id="cMsg" style="color:#1a7f37;margin-top:3px"></div>';el.innerHTML=h;const msg=t=>{const m=document.getElementById('cMsg');if(m)m.textContent=t};const q=i=>document.getElementById(i);
+ if(q('cAdmOk'))q('cAdmOk').onclick=()=>{const v=q('cAdm').value.trim();if(!v)return;try{localStorage.setItem(ADM_KEY,v)}catch(e){};q('cAdm').value='';cptAff();pmPurge().catch(()=>{})};
+ if(q('cAdmX'))q('cAdmX').onclick=()=>{try{localStorage.removeItem(ADM_KEY)}catch(e){};cptAff()};
  if(q('cNew'))q('cNew').onclick=async()=>{const p=q('cP').value.trim(),m=q('cM').value;if(!p||m.length<8)return msg('Pseudo + mot de passe de 8 caractères minimum.');
   try{const [k,e]=await uEntree(p,m,true);e.v=true;await uEcrire(u=>{if(Object.keys(u).length)throw new Error('déjà des comptes');u[k]=e});USER=p;memSet(US_KEY,p);cptAff();vuMaj(true)}catch(x){msg('Erreur : '+x.message)}};
  if(q('cMdp'))q('cMdp').onclick=async()=>{const m=prompt('Nouveau mot de passe (8 caractères min.) :');if(!m)return;if(m.length<8)return msg('8 caractères minimum.');
@@ -2507,7 +2536,7 @@ async function upFusion(j){if(!navigator.onLine)return;let idx=await upIndexLire
  let loc=store.get('up_local',[]);loc=loc.filter(l=>Date.now()-l.d<30*60e3);store.set('up_local',loc);   // plan tout juste envoyé : visible tout de suite chez soi
  const byId=new Map(idx.plans.map(p=>[p.id,p]));loc.forEach(l=>{if(l.suppr)byId.delete(l.id);else{const p=byId.get(l.id);if(!p||(p.v||0)<l.p.v)byId.set(l.id,l.p)}});
  UP.plans=[...byId.values()];const ids=new Set(j.plans.map(p=>p.id));UP.plans.forEach(p=>{if(!ids.has(p.id))j.plans.push(Object.assign({},p))})}
-async function upDroitsMaj(){try{if(!USER){UP.moi=null;UP.admin=false;return}UP.moi=await uHash(USER);const F=await uLire();UP.admin=!!(F.u[UP.moi]&&F.u[UP.moi].a)}catch(e){}}
+async function upDroitsMaj(){try{if(!USER){UP.moi=null;UP.admin=false;return}UP.moi=await uHash(USER);const F=await uLire();UP.admin=!!(F.u[UP.moi]&&F.u[UP.moi].a);if(UP.admin)setTimeout(()=>pmPurge().catch(()=>{}),2000)}catch(e){}}
 const upPeutSuppr=p=>!!(p&&p.u&&(UP.admin||(UP.moi&&p.a===UP.moi)));
 
 // ---- affichage : tuiles lues dans les paquets ----
