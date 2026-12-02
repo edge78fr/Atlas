@@ -399,6 +399,9 @@ body.v3on #chB,body.v3on #chP{display:none!important}
    <div class="cou"><label><input id="mol" type="checkbox"> 💦 Domaine des étangs et rigoles – Moléon (1825)</label><button class="cAj" data-c="mol" title="Positionner moi-même ce plan (déplacer, tourner, taille)">🎯</button><input id="molo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="chy" type="checkbox"> 🚰 Réseau hydraulique du Chesnay (XVIIe–XVIIIe)</label><button class="cAj" data-c="chy" title="Positionner moi-même ce plan (déplacer, tourner, taille)">🎯</button><input id="chyo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="bar" type="checkbox"> ✏️ Canalisations des eaux de sources – Barbet, fig. 41 (croquis)</label><button class="cAj" data-c="bar" title="Positionner moi-même ce plan (déplacer, tourner, taille)">🎯</button><input id="baro" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
+   <h5>📌 Divers</h5>
+   <div class="cou"><label><input id="bss" type="checkbox"> 📍 Points BRGM « Dossiers du sous-sol »</label></div>
+   <div class="cou"><label><input id="cont" type="checkbox"> 🔲 Contours des plans</label></div>
    <h5>🇧🇪 Belgique</h5>
    <div class="cou"><label><input id="bew" type="checkbox"> 📷 Photo aérienne Wallonie (dernière, SPW) <small>(en direct)</small></label><input id="bewo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="bvl" type="checkbox"> 📷 Photo aérienne Flandre (dernière) <small>(en direct)</small></label><input id="bvlo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
@@ -408,9 +411,7 @@ body.v3on #chB,body.v3on #chP{display:none!important}
    <div class="cou"><label><input id="bmf" type="checkbox"> 🟤 Minières de fer <small>(Wallonie, en direct)</small></label><input id="bmfo" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
    <div class="cou"><label><input id="bkz" type="checkbox"> 🪨 Zones de karst <small>(Wallonie, en direct)</small></label><input id="bkzo" class="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Opacité"></div>
    <div class="cou"><label><input id="bks" type="checkbox"> 📍 Grottes, gouffres, pertes (atlas du karst) <small>(Wallonie, en direct)</small></label><input id="bkso" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
-   <h5>📌 Divers</h5>
-   <div class="cou"><label><input id="bss" type="checkbox"> 📍 Points BRGM « Dossiers du sous-sol »</label></div>
-   <div class="cou"><label><input id="cont" type="checkbox"> 🔲 Contours des plans</label></div></div>
+</div>
   <div class="sec"><h4>📐 Plans <span id="nbp" style="text-transform:none;color:#999"></span></h4>
    <div id="ordre"></div><div id="plOng"><button data-o="ici" class="on">📍 Ici <span id="nIci"></span></button><button data-o="tous">📂 Tous les plans</button></div><input id="filtre" placeholder="🔍 Chercher un plan, une commune…"><div id="plIci"></div><div id="plans">Chargement…</div><details id="supBox" style="display:none"><summary></summary><div></div></details>
    <button id="tout0" title="Décharger tous les plans">Tout décharger</button></div>
@@ -504,7 +505,7 @@ function initialiserMenusRepliables(){
    if(details.open){document.querySelectorAll('details.rub').forEach(d=>{if(d!==details&&d.open)d.open=false});setTimeout(()=>{try{summary.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}},30)}else{try{summary.scrollIntoView({block:'nearest'})}catch(e){}}});
  });
  const fondBody=document.querySelector('#rub-couches > .rub-body');
- const noms=['cadastre','carrieres','aqueducs','belgique','divers'];
+ const noms=['cadastre','carrieres','aqueducs','divers','belgique'];
  let sousCorps=null,index=0;
  for(const enfant of [...fondBody.childNodes]){
   if(enfant.nodeType===1&&enfant.matches('h5')){
@@ -680,10 +681,19 @@ const fondOpt={maxZoom:22,maxNativeZoom:18,keepBuffer:3,updateWhenZooming:false}
  const relance=()=>{if(typeof map==='undefined')return;map.eachLayer(l=>{if(!l._tiles)return;for(const k in l._tiles){const t=l._tiles[k].el;if(t&&t._ko&&t._src0){t._ko=false;t._essai=0;t.src=t._src0+(t._src0.includes('?')?'&':'?')+'_r=x'+Date.now()%1e4}}})};
  addEventListener('online',relance);document.addEventListener('visibilitychange',()=>{if(!document.hidden)relance()});
  window.tuilesRelance=relance})();
+// Relief LiDAR : France (IGN) + Belgique (Wallonie SPW 2021-2022, Flandre DHMV II) dans une seule couche
+const LidarFB=L.TileLayer.extend({createTile(c,done){const d=document.createElement('div'),C=2*Math.PI*6378137,t=C/2**c.z;
+ const x0=c.x*t-C/2,x1=(c.x+1)*t-C/2,y0=C/2-(c.y+1)*t,y1=C/2-c.y*t,lon=x=>x/6378137*180/Math.PI,lat=y=>(2*Math.atan(Math.exp(y/6378137))-Math.PI/2)*180/Math.PI;
+ const W=lon(x0),E=lon(x1),S=lat(y0),N=lat(y1),dans=(a,b,c_,d_)=>!(E<b||W>d_||N<a||S>c_);
+ const im=(u,first)=>{const i=document.createElement('img');i.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';i.alt='';if(first){i.onload=()=>done(null,d);i.onerror=()=>{i.style.display='none';done(null,d)}}else i.onerror=()=>{i.style.display='none'};i.src=u;d.appendChild(i)};
+ im(this.getTileUrl(c),true);
+ if(c.z>=8&&dans(49.40,2.75,50.90,6.50))im('https://geoservices.wallonie.be/arcgis/rest/services/RELIEF/WALLONIE_MNT_2021_2022_HILLSHADE/MapServer/export?bbox='+[x0,y0,x1,y1].map(v=>v.toFixed(2)).join(',')+'&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image');
+ if(c.z>=8&&dans(50.65,2.50,51.55,5.95))im('https://geo.api.vlaanderen.be/DHMV/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=DHMV_II_HILL_25cm&STYLE=&FORMAT=image/png&TILEMATRIXSET=GoogleMapsVL&TILEMATRIX='+c.z+'&TILEROW='+c.y+'&TILECOL='+c.x);
+ return d}});
 const B={
  o:L.tileLayer(g('ORTHOIMAGERY.ORTHOPHOTOS','normal','image/jpeg'),{...fondOpt,maxNativeZoom:19,attribution:'IGN'}),
  t:L.tileLayer(g('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','normal','image/png'),{...fondOpt,maxNativeZoom:19,attribution:'IGN'}),
- l:L.tileLayer(g('IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW','normal','image/png'),{...fondOpt,attribution:'IGN'}),
+ l:new LidarFB(g('IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW','normal','image/png'),{...fondOpt,attribution:'IGN – LiDAR Belgique © SPW, Digitaal Vlaanderen'}),
  p:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{...fondOpt,maxNativeZoom:19,attribution:'© OpenStreetMap'}),
  w:L.tileLayer('data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==',{...fondOpt})
 };
