@@ -88,6 +88,7 @@ body.favMode .cou>label{display:flex;align-items:center}
 .cou{margin:1px 0}.cou label{display:block}
 input.op{width:100%;max-width:200px;height:14px;margin:0 0 3px 20px;display:block}.opf input.op{margin:0;flex:1}
 .cou input.op,.cou .leg{display:none}.cou.on input.op,.cou.on .leg{display:block}.cou .cAj{display:none;float:right;margin:-1px 0 0 4px;border:1px solid #ccc;background:#fff;border-radius:8px;padding:1px 6px;font-size:13px;cursor:pointer}.cou.on .cAj{display:inline-block}.cou .cAj.lk{background:#fff4e0;border-color:#e67e00}
+#plSel{display:flex;flex-direction:column;gap:5px;margin:4px 0 6px}#plSel label{display:flex;align-items:center;gap:6px;font-size:13px}#plSel label b{min-width:88px;font-weight:600}#plSel select{flex:1;min-width:0;padding:6px 8px;border-radius:9px;border:1px solid #ccc;font-size:14px;background:#fff}#plSelBar{display:flex;gap:4px}#plSelBar button{flex:1;font-size:12px;padding:5px 4px}#plans.sel details.dep>summary,#plans.sel .depbar,#plans.selc details.com>summary{display:none!important}#p.sombre #plSel select{background:#23272d;color:#ddd;border-color:#444}
 details.dep{margin:2px 0;border-radius:5px}
 details.dep>summary{cursor:pointer;padding:3px 4px;font-weight:600;background:#f3f3f3;border-radius:5px;list-style:none;display:flex;justify-content:space-between}
 details.dep>summary::-webkit-details-marker{display:none}
@@ -413,7 +414,7 @@ body.v3on #chB,body.v3on #chP{display:none!important}
    <div class="cou"><label><input id="bks" type="checkbox"> 📍 Grottes, gouffres, pertes (atlas du karst) <small>(Wallonie, en direct)</small></label><input id="bkso" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
 </div>
   <div class="sec"><h4>📐 Plans <span id="nbp" style="text-transform:none;color:#999"></span></h4>
-   <div id="ordre"></div><div id="plOng"><button data-o="ici" class="on">📍 Ici <span id="nIci"></span></button><button data-o="tous">📂 Tous les plans</button></div><input id="filtre" placeholder="🔍 Chercher un plan, une commune…"><div id="plIci"></div><div id="plans">Chargement…</div><details id="supBox" style="display:none"><summary></summary><div></div></details>
+   <div id="ordre"></div><div id="plOng"><button data-o="ici" class="on">📍 Ici <span id="nIci"></span></button><button data-o="tous">📂 Tous les plans</button></div><input id="filtre" placeholder="🔍 Chercher un plan, une commune…"><div id="plSel" style="display:none"><label><b>Département</b><select id="selDep"></select></label><label><b>Ville</b><select id="selCom"></select></label><div id="plSelBar"><button data-a="on">Charger ces plans</button><button data-a="off">Décharger ces plans</button><button data-a="voir">Voir</button></div></div><div id="plIci"></div><div id="plans">Chargement…</div><details id="supBox" style="display:none"><summary></summary><div></div></details>
    <button id="tout0" title="Décharger tous les plans">Tout décharger</button></div>
   <div class="sec"><h4>📍 Caler un plan</h4>
    <div id="impVide">
@@ -1487,18 +1488,39 @@ function initPlans(j){
   Object.keys(coms).sort((a,b)=>a==='Autres'?1:b==='Autres'?-1:a.localeCompare(b,'fr')).forEach(c=>det.appendChild(coms[c]));
   box.appendChild(det)});
  comMaj();ongletPl(store.get('ongletPl','ici'));
- if(contCb.checked)contours.addTo(map);pmApplique();majNb();
+ if(contCb.checked)contours.addTo(map);pmApplique();majNb();plSelApplique();
  if(new URLSearchParams(location.search).get('plan')){const p=P.find(x=>x.id===new URLSearchParams(location.search).get('plan'));p&&charge(p,true)}
 }
 function sansAcc(t){return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[-'’_.,()]/g,' ').replace(/\s+/g,' ').trim()}
-let filtreAvant=null;document.getElementById('filtre').oninput=e=>{const q=sansAcc(e.target.value);if(q&&ONG!=='tous')ongletPl('tous',1);const deps=[...document.querySelectorAll('details.dep')];if(q&&filtreAvant===null)filtreAvant=deps.map(d=>d.open);deps.forEach((d,i)=>{let n=0;d.querySelectorAll('.plan').forEach(r=>{const ok=!r.dataset.hid&&(!q||q.split(' ').every(w=>r.dataset.nom.includes(w)));r.style.display=ok?'':'none';n+=ok});d.style.display=n?'':'none';if(q)d.open=true;else if(filtreAvant)d.open=filtreAvant[i]});comMaj(q);if(!q)filtreAvant=null};
+let filtreAvant=null;document.getElementById('filtre').oninput=e=>{const q=sansAcc(e.target.value);if(q&&ONG!=='tous')ongletPl('tous',1);const deps=[...document.querySelectorAll('details.dep')];if(q&&filtreAvant===null)filtreAvant=deps.map(d=>d.open);deps.forEach((d,i)=>{let n=0;d.querySelectorAll('.plan').forEach(r=>{const ok=!r.dataset.hid&&(!q||q.split(' ').every(w=>r.dataset.nom.includes(w)));r.style.display=ok?'':'none';n+=ok});d.style.display=n?'':'none';if(q)d.open=true;else if(filtreAvant)d.open=filtreAvant[i]});comMaj(q);if(!q)filtreAvant=null;plSelApplique()};
 // communes : compteurs, masquées si vides, ouvertes pendant une recherche
 function comMaj(q){const co=store.get('comOuv',{});document.querySelectorAll('details.com').forEach(d=>{const n=[...d.querySelectorAll('.plan')].filter(r=>r.style.display!=='none'&&!r.dataset.hid).length;d.style.display=n?'':'none';d.querySelector('.cn').textContent=n;
   const dep=d.closest('details.dep').querySelector('summary span').textContent;if(q)d.open=true;else if(q!==undefined)d.open=!!co[dep+'|'+d.dataset.c]})}
+// ---------- onglet « Tous les plans » : 2 menus déroulants (Département, Ville) ----------
+function plSelApplique(){const box=document.getElementById('plans'),ps=document.getElementById('plSel');if(!box||!ps)return;
+ const q=document.getElementById('filtre').value.trim(),on=ONG==='tous'&&!q;ps.style.display=on?'':'none';box.classList.toggle('sel',on);box.classList.toggle('selc',false);
+ const deps=[...box.querySelectorAll('details.dep')];if(!on){if(!q)deps.forEach(d=>d.style.display='');return}
+ const vis=r=>!r.dataset.hid,nb=el=>[...el.querySelectorAll('.plan')].filter(vis).length,dn=d=>d.querySelector('summary span').textContent,E=x=>esc(String(x));
+ const S=store.get('plSel',{}),dl=deps.filter(d=>nb(d));let dep=dl.find(d=>dn(d)===S.dep)||dl.reduce((m,d)=>nb(d)>nb(m)?d:m,dl[0]);if(!dep)return;
+ const sd=document.getElementById('selDep'),sc=document.getElementById('selCom');
+ sd.innerHTML=dl.map(d=>`<option value="${E(dn(d))}"${d===dep?' selected':''}>${E(dn(d))} (${nb(d)})</option>`).join('');
+ deps.forEach(d=>{d.style.display=d===dep?'':'none'});dep.open=true;
+ const cs=[...dep.querySelectorAll('details.com')].filter(c=>nb(c));let com=S.dep===dn(dep)?(S.com||''):'';if(com&&!cs.some(c=>c.dataset.c===com))com='';
+ sc.innerHTML=`<option value="">Toutes les villes (${nb(dep)})</option>`+cs.map(c=>`<option value="${E(c.dataset.c)}"${c.dataset.c===com?' selected':''}>${E(c.dataset.c)} (${nb(c)})</option>`).join('');
+ dep.querySelectorAll('details.com').forEach(c=>{const ok=cs.includes(c)&&(!com||c.dataset.c===com);c.style.display=ok?'':'none';if(com&&ok)c.open=true});
+ box.classList.toggle('selc',!!com)}
+function plSelLignes(){return P.filter(p=>p.ui&&p.ui.row&&!p.ui.row.dataset.hid&&p.ui.row.offsetParent!==null)}
+{const o=pmApplique;pmApplique=function(){const r=o.apply(this,arguments);try{plSelApplique()}catch(e){}return r}}
+document.getElementById('selDep').onchange=e=>{store.set('plSel',{dep:e.target.value,com:''});plSelApplique()};
+document.getElementById('selCom').onchange=e=>{const S=store.get('plSel',{});S.dep=document.getElementById('selDep').value;S.com=e.target.value;store.set('plSel',S);plSelApplique()};
+document.querySelectorAll('#plSelBar button').forEach(b=>b.onclick=()=>{const ps=plSelLignes();if(!ps.length)return;
+ if(b.dataset.a==='on'){if(ps.length>40&&!confirm('Charger '+ps.length+' plans d\'un coup ?'))return;ps.forEach(p=>charge(p,false))}
+ else if(b.dataset.a==='off')ps.forEach(p=>p.layer&&decharge(p));
+ else{const bb=ps.reduce((a,p)=>[Math.min(a[0],p.bbox[0]),Math.min(a[1],p.bbox[1]),Math.max(a[2],p.bbox[2]),Math.max(a[3],p.bbox[3])],[180,90,-180,-90]);map.fitBounds([[bb[1],bb[0]],[bb[3],bb[2]]])}});
 // ---------- onglets Ici / Tous ----------
 let ONG='ici';document.querySelectorAll('#plOng button').forEach(b=>b.onclick=()=>ongletPl(b.dataset.o));
 function ongletPl(o,sil){ONG=o;store.set('ongletPl',o);document.querySelectorAll('#plOng button').forEach(b=>b.classList.toggle('on',b.dataset.o===o));
- document.getElementById('plans').style.display=o==='tous'?'':'none';document.getElementById('plIci').style.display=o==='ici'?'':'none';if(o==='ici'){if(!sil)document.getElementById('filtre').value='';iciMaj()}}
+ document.getElementById('plans').style.display=o==='tous'?'':'none';document.getElementById('plIci').style.display=o==='ici'?'':'none';if(o==='ici'){if(!sil)document.getElementById('filtre').value='';iciMaj()}plSelApplique()}
 function courtNom(p){const n=p.nom||'',c=p.com||'';const m=n.match(/^IGC (.+?) – (.*)$/);if(m&&sansAcc(m[1])===sansAcc(c))return 'IGC · '+m[2].charAt(0).toUpperCase()+m[2].slice(1);return n}
 function iciMaj(){const box=document.getElementById('plIci');if(!box||ONG!=='ici'||!P.length||!P[0].ui)return;const b=map.getBounds(),c=map.getCenter();
  const L_=P.filter(p=>!p.ui.row.dataset.hid&&p.bbox&&b.intersects(L.latLngBounds([p.bbox[1],p.bbox[0]],[p.bbox[3],p.bbox[2]])))
