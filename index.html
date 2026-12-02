@@ -1522,18 +1522,20 @@ let filtreAvant=null;document.getElementById('filtre').oninput=e=>{const q=sansA
 function comMaj(q){const co=store.get('comOuv',{});document.querySelectorAll('details.com').forEach(d=>{const n=[...d.querySelectorAll('.plan')].filter(r=>r.style.display!=='none'&&!r.dataset.hid).length;d.style.display=n?'':'none';d.querySelector('.cn').textContent=n;
   const dep=d.closest('details.dep').querySelector('summary span').textContent;if(q)d.open=true;else if(q!==undefined)d.open=!!co[dep+'|'+d.dataset.c]})}
 // ---------- onglet « Tous les plans » : 2 menus déroulants (Département, Ville) ----------
-function plSelApplique(){const box=document.getElementById('plans'),ps=document.getElementById('plSel');if(!box||!ps)return;
+function plSelEcrit(el){if(el._w!==el._h){el.innerHTML=el._w;el._h=el._w}}
+function plSelApplique(){try{return plSelApplique0()}finally{const a=document.getElementById('selDep'),b=document.getElementById('selCom');if(a&&a._w!==undefined)plSelEcrit(a);if(b&&b._w!==undefined)plSelEcrit(b)}}
+function plSelApplique0(){const box=document.getElementById('plans'),ps=document.getElementById('plSel');if(!box||!ps)return;
  const q=document.getElementById('filtre').value.trim(),on=ONG==='tous'&&!q;ps.style.display=on?'':'none';box.classList.toggle('sel',on);box.classList.toggle('selc',false);
  const deps=[...box.querySelectorAll('details.dep')];if(!on){if(!q)deps.forEach(d=>d.style.display='');return}
  const vis=r=>!r.dataset.hid,nb=el=>[...el.querySelectorAll('.plan')].filter(vis).length,dn=d=>d.querySelector('summary span').textContent,E=x=>esc(String(x));
  const S=store.get('plSel',{}),dl=deps.filter(d=>nb(d));const dep=dl.find(d=>dn(d)===S.dep);
  const sd=document.getElementById('selDep'),sc=document.getElementById('selCom');
- if(!dep){sd.innerHTML='<option value="" disabled selected>— Choisis un département —</option>'+dl.map(d=>`<option value="${E(dn(d))}">${E(dn(d))} (${nb(d)})</option>`).join('');
-  sc.innerHTML='<option value="" disabled selected>— Choisis une ville —</option>';sc.disabled=true;deps.forEach(d=>{d.style.display='none'});box.classList.toggle('selc',true);document.getElementById('plSelBar').style.display='none';return}
- sc.disabled=false;sd.innerHTML='<option value="" disabled>— Choisis un département —</option>'+dl.map(d=>`<option value="${E(dn(d))}"${d===dep?' selected':''}>${E(dn(d))} (${nb(d)})</option>`).join('');
+ if(!dep){sd._w='<option value="" disabled selected>— Choisis un département —</option>'+dl.map(d=>`<option value="${E(dn(d))}">${E(dn(d))} (${nb(d)})</option>`).join('');
+  sc._w='<option value="" disabled selected>— Choisis une ville —</option>';sc.disabled=true;deps.forEach(d=>{d.style.display='none'});box.classList.toggle('selc',true);document.getElementById('plSelBar').style.display='none';return}
+ sc.disabled=false;sd._w='<option value="" disabled>— Choisis un département —</option>'+dl.map(d=>`<option value="${E(dn(d))}"${d===dep?' selected':''}>${E(dn(d))} (${nb(d)})</option>`).join('');
  deps.forEach(d=>{d.style.display=d===dep?'':'none'});dep.open=true;
  const cs=[...dep.querySelectorAll('details.com')].filter(c=>nb(c));let com=S.dep===dn(dep)?(S.com||''):'';if(com&&!cs.some(c=>c.dataset.c===com))com='';if(!com&&cs.length===1)com=cs[0].dataset.c;
- sc.innerHTML=`<option value="" disabled${com?'':' selected'}>— Choisis une ville —</option>`+cs.map(c=>`<option value="${E(c.dataset.c)}"${c.dataset.c===com?' selected':''}>${E(c.dataset.c)} (${nb(c)})</option>`).join('');
+ sc._w=`<option value="" disabled${com?'':' selected'}>— Choisis une ville —</option>`+cs.map(c=>`<option value="${E(c.dataset.c)}"${c.dataset.c===com?' selected':''}>${E(c.dataset.c)} (${nb(c)})</option>`).join('');
  dep.querySelectorAll('details.com').forEach(c=>{const ok=!!com&&c.dataset.c===com;c.style.display=ok?'':'none';if(ok)c.open=true});
  box.classList.toggle('selc',true);document.getElementById('plSelBar').style.display=com?'':'none'}
 function plSelLignes(){return P.filter(p=>p.ui&&p.ui.row&&!p.ui.row.dataset.hid&&p.ui.row.offsetParent!==null)}
