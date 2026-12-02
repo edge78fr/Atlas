@@ -687,8 +687,8 @@ const LidarFB=L.TileLayer.extend({createTile(c,done){const d=document.createElem
  const W=lon(x0),E=lon(x1),S=lat(y0),N=lat(y1),dans=(a,b,c_,d_)=>!(E<b||W>d_||N<a||S>c_);
  const im=(u,first)=>{const i=document.createElement('img');i.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';i.alt='';if(first){i.onload=()=>done(null,d);i.onerror=()=>{i.style.display='none';done(null,d)}}else i.onerror=()=>{i.style.display='none'};i.src=u;d.appendChild(i)};
  im(this.getTileUrl(c),true);
- if(c.z>=8&&dans(49.40,2.75,50.90,6.50))im('https://geoservices.wallonie.be/arcgis/rest/services/RELIEF/WALLONIE_MNT_2021_2022_HILLSHADE/MapServer/export?bbox='+[x0,y0,x1,y1].map(v=>v.toFixed(2)).join(',')+'&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image');
  if(c.z>=8&&dans(50.65,2.50,51.55,5.95))im('https://geo.api.vlaanderen.be/DHMV/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=DHMV_II_HILL_25cm&STYLE=&FORMAT=image/png&TILEMATRIXSET=GoogleMapsVL&TILEMATRIX='+c.z+'&TILEROW='+c.y+'&TILECOL='+c.x);
+ if(c.z>=8&&dans(49.40,2.75,50.90,6.50))im('https://geoservices.wallonie.be/arcgis/rest/services/RELIEF/WALLONIE_MNT_2021_2022_HILLSHADE/MapServer/export?bbox='+[x0,y0,x1,y1].map(v=>v.toFixed(2)).join(',')+'&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image');
  return d}});
 const B={
  o:L.tileLayer(g('ORTHOIMAGERY.ORTHOPHOTOS','normal','image/jpeg'),{...fondOpt,maxNativeZoom:19,attribution:'IGN'}),
@@ -1695,6 +1695,25 @@ map.on('click',async e=>{if(window.DS_DESSIN||anMode||e.anFait||e.pvaFait||(IMP.
  try{const t=await fetch(u).then(r=>r.text());const m=t.match(/BSS\d{3}[A-Z0-9]{4}/)||t.match(/\d{5}X\d{4}(\/[A-Z0-9_-]+)?/);
   if(m){const attrs=[...t.matchAll(/^\s*([\w.]+)\s*=\s*'?(.*?)'?\s*$/gm)].map(a=>[a[1],a[2]]);ouvreFiche(m[0].startsWith('BSS')?m[0]:m[0],attrs)}}catch(err){info.textContent='Point BRGM : fiche non joignable depuis l\'atlas.'}});
 
+// ---------- Belgique : toucher une icône ou une zone pour savoir ce que c'est ----------
+map.on('click',async e=>{if(window.DS_DESSIN||anMode||adjEd||e.anFait||e.pvaFait||(IMP.on&&IMP.pick)||(typeof mesure!=='undefined'&&mesure))return;
+ const E=x=>esc(String(x));const on=id=>{const c=document.getElementById(id);return c&&c.checked};
+ const K='https://geoservices.wallonie.be/arcgis/rest/services/SOL_SOUS_SOL/KARST/MapServer/',C='https://geoservices.wallonie.be/arcgis/rest/services/SOL_SOUS_SOL/CONSULT_SSOL/MapServer/';
+ const Q=[];if(on('bks'))Q.push([K+'0','pt'],[K+'1','pt']);[['bcs',0,'Carrière souterraine (zone)'],['bpm',1,'Puits de mine (zone)'],['bpp',2,'Ancien puits de mine possible (zone)'],['bmf',3,'Minière de fer (zone)'],['bkz',4,'Zone de karst']].forEach(([id,n,t])=>{if(on(id))Q.push([C+n,t])});
+ if(!Q.length)return;
+ const p=map.latLngToContainerPoint(e.latlng),r=10,a=L.CRS.EPSG3857.project(map.containerPointToLatLng([p.x-r,p.y+r])),b=L.CRS.EPSG3857.project(map.containerPointToLatLng([p.x+r,p.y-r]));
+ const env=encodeURIComponent(JSON.stringify({xmin:a.x,ymin:a.y,xmax:b.x,ymax:b.y,spatialReference:{wkid:3857}}));
+ let out=[];
+ await Promise.all(Q.map(async([u,t])=>{try{const d=await fetch(u+'/query?geometry='+env+'&geometryType=esriGeometryEnvelope&inSR=3857&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=false&f=json').then(r=>r.json());(d.features||[]).slice(0,5).forEach(f=>out.push([t,f.attributes]))}catch(err){out.push(['err'])}}));
+ if(!out.length)return;
+ if(out.every(o=>o[0]==='err')){info.textContent='Belgique : fiche non joignable depuis l\'atlas.';return}
+ const v=x=>x!=null&&String(x).trim()!==''&&String(x).trim()!=='0';
+ const h=out.filter(o=>o[0]!=='err').map(([t,A])=>{if(t!=='pt')return `<div style="margin:3px 0"><b>${E(t)}</b>${v(A.DESCRIPTION)?'<br>'+E(A.DESCRIPTION):''}</div>`;
+  let s=`<div style="margin:4px 0;max-width:260px"><b>${E(A.PHENO_DESC||'Site karstique')}</b>${v(A.DENOM)?' – '+E(A.DENOM):''}${v(A.COMMUNE)?'<br><small>'+E(A.COMMUNE)+'</small>':''}`;
+  if(v(A.DEVELOPPEMENT))s+=`<br>Longueur : ${E(A.DEVELOPPEMENT)} m`;if(v(A.DENIVELLATION))s+=`<br>Dénivelé : ${E(A.DENIVELLATION)} m`;
+  if(v(A.INTERET_SITE))s+=`<br>Intérêt : ${E(A.INTERET_SITE)}`;if(v(A.DESCRIPTION))s+=`<br><small>${E(String(A.DESCRIPTION).slice(0,300))}</small>`;
+  if(v(A.FICHE)&&/^https?:\/\//.test(A.FICHE))s+=`<br><a href="${E(A.FICHE)}" target="_blank" rel="noopener">Fiche complète</a>`;return s+'</div>'}).join('<hr style="margin:3px 0">');
+ L.popup().setLatLng(e.latlng).setContent(h+'<small style="color:#888">Source : SPW – Service géologique de Wallonie</small>').openOn(map)});
 // ---------- Annotations (points étoile, stockés sur l'appareil) ----------
 let ANN=store.get('ann',[]);const anLay=L.layerGroup().addTo(map),anMk={};let anMode=false;
 const AN_DEF={f:'o',c:'#f5b400',r:8};const anFmt=a=>({f:a.f||AN_DEF.f,c:a.c||AN_DEF.c,r:a.r||AN_DEF.r});
