@@ -2,7 +2,7 @@
 <title>Atlas</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-html,body{height:100%;min-height:100vh;min-height:100lvh;margin:0;background:#1d2228;overscroll-behavior:none}#m,#app{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;margin:0}#app{pointer-events:none;z-index:1000}#app>*{pointer-events:auto}
+html,body{height:100%;min-height:100vh;min-height:100lvh;margin:0;background:#1d2228;overscroll-behavior:none}#m.leaflet-container{background:#fff}#m,#app{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;margin:0}#app{pointer-events:none;z-index:1000}#app>*{pointer-events:auto}
 #p{position:absolute;z-index:1000;top:10px;right:10px;background:#fff;padding:8px 10px;border-radius:8px;font:13px system-ui,sans-serif;box-shadow:0 1px 6px #0006;width:280px;max-height:calc(100% - 40px);overflow:auto}
 #p.ferme #corps{display:none}
 #tete{display:flex;align-items:center;justify-content:space-between;gap:6px}#tete b{font-size:14px}
@@ -101,7 +101,7 @@ details.dep>summary:before{content:'▸ ';color:#888}details.dep[open]>summary:b
 #filtre{width:100%;box-sizing:border-box;font:12px system-ui;padding:3px 5px;border:1px solid #bbb;border-radius:4px;margin-bottom:4px}
 #rech{display:flex;gap:4px}#rech input{flex:1;min-width:0;font:12px system-ui;padding:3px 5px;border:1px solid #bbb;border-radius:4px}
 #res div{padding:6px 4px;cursor:pointer;border-radius:3px;font-size:12px}#res div:hover{background:#eef}
-.outils{display:flex;flex-wrap:wrap;gap:4px}
+.outils{display:flex;flex-wrap:wrap;gap:4px}.outils button.on{background:#1a6fd6!important;color:#fff!important;border-color:#1a6fd6!important}
 #info{font-size:12px;color:#333;margin-top:4px;min-height:16px}
 .menuEd [data-mk]{position:relative;padding-left:26px!important;border-left:2px dashed #c9d3e0;margin:3px 0;min-height:26px}
 .menuEd details[data-mk]{padding-left:0!important}.menuEd details[data-mk]>summary{padding-left:26px!important;position:relative}
@@ -367,7 +367,7 @@ body.v3on #chB,body.v3on #chP{display:none!important}
   <div class="sec"><h4>⭐ Favoris <span class="cpt" id="cptFav"></span></h4><div id="favListe" class="fonds"></div><button id="favEd" style="margin-top:4px;font-size:11px">☆ Choisir mes favoris</button></div>
   <div class="sec"><h4>🗺️ Fonds de carte <span class="cpt" id="cptF"></span> <span title="Rond = un seul fond de base à la fois. Case carrée = se met par-dessus (LiDAR, géologie, années, cartes anciennes). Le dernier activé passe au-dessus." style="cursor:help;color:#999;text-transform:none">ⓘ</span></h4>
    <div id="fonds" class="fonds"></div>
-   <div class="cou" id="pvaRow"><label><input id="pva" type="checkbox"> 🛩️ Photos aériennes IGN (1919 → aujourd’hui)</label><div class="leg" id="pvaBox" style="font-size:12px;margin:4px 0 4px 4px"></div></div></div>
+   </div>
   <div class="sec"><h4>🧱 Couches <span class="cpt" id="cptC"></span></h4>
    <h5>🏠 Cadastre et limites</h5>
    <div class="cou"><label><input id="cad" type="checkbox"> 🏘️ Cadastre (parcelles IGN)</label><input id="cado" class="op" type="range" min="0" max="1" step="0.05" value="1" title="Opacité"></div>
@@ -433,7 +433,7 @@ body.v3on #chB,body.v3on #chP{display:none!important}
     <button id="impAnn">✖ Abandonner</button>
    </div><div id="impMsg" class="impTxt"></div></div>
   <div class="sec"><h4>✏️ Terrain</h4>
-   <details class="tgH" id="tgOutils"><summary><span>🧰 Outils</span></summary><div class="tgH-b outils"><button id="bPdr" title="Pas + boussole, sans GPS">🧭 Navigation à l’estime</button><button id="bMes" title="Clique pour poser des points, double-clic ou Échap pour finir">📏 Mesurer</button><button id="bSurf" title="Pose les coins de la zone : la surface se calcule en direct">📐 Surface</button><button id="bAlt" title="Touche la carte : altitude du sol, et du toit ou de l’arbre s’il y en a un (LiDAR HD IGN)">⛰️ Altitude</button></div></details>
+   <details class="tgH" id="tgOutils"><summary><span>🧰 Outils</span></summary><div class="tgH-b outils"><button id="bPdr" title="Pas + boussole, sans GPS">🧭 Navigation à l’estime</button><button id="bMes" title="Clique pour poser des points, double-clic ou Échap pour finir">📏 Mesurer</button><button id="bSurf" title="Pose les coins de la zone : la surface se calcule en direct">📐 Surface</button><button id="bPva" title="Photos aériennes IGN de 1919 à aujourd’hui : touche la carte pour voir les photos prises à cet endroit">🛩️ Photos aériennes</button><button id="bAlt" title="Touche la carte : altitude du sol, et du toit ou de l’arbre s’il y en a un (LiDAR HD IGN)">⛰️ Altitude</button></div><div id="pvaRow" style="display:none;margin-top:6px"><input id="pva" type="checkbox" hidden><div class="leg" id="pvaBox" style="font-size:12px;margin:4px 0 4px 4px"></div></div></details>
    <details class="tgH" id="tgPlans"><summary><span>🗂️ Mes plans de terrain</span><button id="grpNew" class="tgNew">➕ Nouveau plan</button></summary><div id="grpList"></div></details>
    <div style="display:none"><button id="anAdd"></button><button id="trNew"></button><button id="trIco"></button><button id="bRid"></button><div id="visBox"><input type="checkbox" id="visAn"><input type="checkbox" id="visTr"><input type="checkbox" id="visDot"></div><div id="trBox"><div id="trList"></div></div><div id="anList"></div></div>
    <div class="tgSync"><span id="trEtat"></span><span id="anSync"></span></div></div>
@@ -582,13 +582,14 @@ function menuAppliquer(){
   (L_.u||[]).forEach(g=>{if(!par(g.k))corps.appendChild(mkGrpCree(g.k,g.n))});
   for(const ck in L_.c){
    const box=ck==='root'?corps:corps.querySelector('[data-mkc="'+CSS.escape(ck)+'"]');if(!box)continue;
-   L_.c[ck].forEach(k=>{if(/^f:(spot\d+|wb\d+|h:.+)$/.test(k))return;const e=par(k);if(e&&!e.contains(box))box.appendChild(e)});
+   L_.c[ck].forEach(k=>{if(/^f:(spot\d+|wb\d+|h:.+)$/.test(k))return;if(typeof FGRP!=='undefined'&&FGRP[k]&&FGRP[k]!==ck)return;if(k==='c:pvaRow')return;const e=par(k);if(e&&!e.contains(box))box.appendChild(e)});
   }
   (L_.x||[]).forEach(k=>{const e=par(k);if(e){const b=mkBody(e);if(b&&b.querySelector('[data-mk]'))return;e.remove()}});
   for(const k in (L_.n||{})){const e=par(k);const n=e&&mkNomEl(e);if(n)n.textContent=L_.n[k]}
   if(L_.c.root&&!L_.c.root.includes('r:favoris')){const f=document.getElementById('rub-favoris'),r=document.getElementById('rub-recherche');if(f&&r)r.after(f)}
   const inf=document.getElementById('info');if(inf&&inf.parentNode===corps)corps.appendChild(inf);
   try{histTrier()}catch(e){}
+  try{if(typeof fondsRanger==='function')fondsRanger()}catch(e){}
  }catch(e){console.warn('menu perso',e)}
 }
 function menuLire(){
@@ -658,9 +659,9 @@ function menuExport(){
 mkInit();menuAppliquer();
 document.getElementById('bMenuEd').onclick=()=>{const r=document.getElementById('rub-reglages');menuEdition(true);document.getElementById('p').classList.remove('ferme');mkCorps().scrollTop=0;document.getElementById('mkBar')?.scrollIntoView({block:'start'})};
 function compteurs(){try{const f=document.getElementById('cptF'),c=document.getElementById('cptC');
- if(f){const n=(typeof fondsActifs!=='undefined'?fondsActifs.size:0)+(document.getElementById('pva')?.checked?1:0);f.textContent=n?'('+n+')':''}
+ if(f){const n=(typeof fondsActifs!=='undefined'?fondsActifs.size:0);f.textContent=n?'('+n+')':''}
  if(c){const n=[...document.querySelectorAll('#rub-couches .cou > label > input[type=checkbox]')].filter(i=>i.checked).length;c.textContent=n?'('+n+')':''}
- document.querySelectorAll('#rub-couches details.sousrub').forEach(d=>{const sm=d.querySelector(':scope>summary');if(!sm)return;let k=sm.querySelector('.sc');if(!k){k=document.createElement('span');k.className='sc';sm.appendChild(k)}
+ document.querySelectorAll('#rub-couches details.sousrub, #rub-fonds details.sousrub').forEach(d=>{const sm=d.querySelector(':scope>summary');if(!sm)return;let k=sm.querySelector('.sc');if(!k){k=document.createElement('span');k.className='sc';sm.appendChild(k)}
   const cbs=[...d.querySelectorAll('.cou > label > input[type=checkbox], .fond-item .fond-titre > input[type=checkbox]')];k.textContent=cbs.length?cbs.filter(i=>i.checked).length+' / '+cbs.length:''})}catch(e){}}
 document.addEventListener('change',()=>setTimeout(compteurs,0));setInterval(compteurs,2000);
 {const app=document.createElement('div');app.id='app';document.body.appendChild(app);for(const id of ['p','fiche','adjB','adjP','bulle']){const e=document.getElementById(id);if(e)app.appendChild(e)}}
@@ -773,7 +774,6 @@ const histGrp={};
  const sm=document.createElement('summary');const t=document.createElement('span');t.textContent=n+' ';const c=document.createElement('span');c.className='cpt';sm.append(t,c);
  const b=document.createElement('div');b.className='fond-hist';d.append(sm,b);histList.appendChild(d);
  d.addEventListener('toggle',()=>store.set('hsrc_'+k,d.open));histGrp[k]={d,b,c}});
-fondsCont.appendChild(document.getElementById('pvaRow'));
 fondAjouter('t','🗺️ Carte IGN',B.t,fondsCont);
 fondAjouter('p','🌍 OpenStreetMap',B.p,fondsCont);
 fondAjouter('l','🏔️ Relief LiDAR HD',B.l,fondsCont);
@@ -945,10 +945,16 @@ const ANC=[
  menuAppliquer();fondSync()}
 fondAjouter('geol','🪨 Carte géologique BRGM 1/50 000',L.tileLayer(g('BRGM_SCAN_D_GEOL50','normal','image/jpeg'),{...fondOpt,maxNativeZoom:15,attribution:'BRGM'}),fondsCont);
 fondAjouter('hydro','💧 Réseau hydrographique IGN',L.tileLayer(g('HYDROGRAPHY.HYDROGRAPHY','normal','image/png').replace('TILEMATRIXSET=PM','TILEMATRIXSET=PM_6_18'),{...fondOpt,minZoom:6,maxNativeZoom:18,attribution:'IGN – BD TOPO Hydrographie'}),fondsCont);
-fondAjouter('w','⬜ Fond blanc',B.w,fondsCont);
 fondSync();
-// ordre par défaut des fonds (rangement validé par l'utilisateur le 18/11/2026)
-['o','l','ls','t','yx','p','geol','hydro'].forEach(id=>{const r=fondsUI.get(id);if(r)fondsCont.appendChild(r)});fondsCont.appendChild(document.getElementById('pvaRow'));fondsCont.appendChild(fondsUI.get('w'));
+// ordre des fonds (demandé le 02/12/2026) : Satellite, Yandex, OSM, puis sous-onglets Cartes et LiDAR
+const FGRP={};function fondGrp(k,nom,ids){const d=document.createElement('details');d.className='sousrub anc-maitre';d.dataset.mk='f:'+k;
+ const sm=document.createElement('summary');const nm=document.createElement('span');nm.textContent=nom;sm.appendChild(nm);
+ const li=document.createElement('div');li.className='sousrub-body';li.dataset.mkc='f:'+k;d.append(sm,li);d.open=!!store.get('sousrub_'+k,false);d.addEventListener('toggle',()=>store.set('sousrub_'+k,d.open));
+ ids.forEach(id=>{const r=fondsUI.get(id);if(r){li.appendChild(r);FGRP['f:'+id]='f:'+k}});FGRP['f:'+k]='fondsliste';return d}
+const fgCart=fondGrp('gcart','🗺️ Cartes (IGN, eau, géologie)',['t','hydro','geol']),fgLid=fondGrp('glid','🏔️ LiDAR',['l','ls']);
+function fondsRanger(){['o','yx','p'].forEach(id=>{const r=fondsUI.get(id);if(r)fondsCont.appendChild(r)});fondsCont.append(fgCart,fgLid);
+ ['t','hydro','geol'].forEach(id=>{const r=fondsUI.get(id);if(r)fgCart.lastChild.appendChild(r)});['l','ls'].forEach(id=>{const r=fondsUI.get(id);if(r)fgLid.lastChild.appendChild(r)})}
+fondsRanger();fondsActifs.delete('w');fondSync();
 menuAppliquer();
 
 const cd=L.tileLayer(g('CADASTRALPARCELS.PARCELS','bdparcellaire_o','image/png'),{maxZoom:22,maxNativeZoom:19,pane:'cadp',keepBuffer:1});
@@ -1501,9 +1507,11 @@ function plSelApplique(){const box=document.getElementById('plans'),ps=document.
  const q=document.getElementById('filtre').value.trim(),on=ONG==='tous'&&!q;ps.style.display=on?'':'none';box.classList.toggle('sel',on);box.classList.toggle('selc',false);
  const deps=[...box.querySelectorAll('details.dep')];if(!on){if(!q)deps.forEach(d=>d.style.display='');return}
  const vis=r=>!r.dataset.hid,nb=el=>[...el.querySelectorAll('.plan')].filter(vis).length,dn=d=>d.querySelector('summary span').textContent,E=x=>esc(String(x));
- const S=store.get('plSel',{}),dl=deps.filter(d=>nb(d));let dep=dl.find(d=>dn(d)===S.dep)||dl.reduce((m,d)=>nb(d)>nb(m)?d:m,dl[0]);if(!dep)return;
+ const S=store.get('plSel',{}),dl=deps.filter(d=>nb(d));const dep=dl.find(d=>dn(d)===S.dep);
  const sd=document.getElementById('selDep'),sc=document.getElementById('selCom');
- sd.innerHTML=dl.map(d=>`<option value="${E(dn(d))}"${d===dep?' selected':''}>${E(dn(d))} (${nb(d)})</option>`).join('');
+ if(!dep){sd.innerHTML='<option value="" disabled selected>— Choisis un département —</option>'+dl.map(d=>`<option value="${E(dn(d))}">${E(dn(d))} (${nb(d)})</option>`).join('');
+  sc.innerHTML='<option value="" disabled selected>— Choisis une ville —</option>';sc.disabled=true;deps.forEach(d=>{d.style.display='none'});box.classList.toggle('selc',true);document.getElementById('plSelBar').style.display='none';return}
+ sc.disabled=false;sd.innerHTML='<option value="" disabled>— Choisis un département —</option>'+dl.map(d=>`<option value="${E(dn(d))}"${d===dep?' selected':''}>${E(dn(d))} (${nb(d)})</option>`).join('');
  deps.forEach(d=>{d.style.display=d===dep?'':'none'});dep.open=true;
  const cs=[...dep.querySelectorAll('details.com')].filter(c=>nb(c));let com=S.dep===dn(dep)?(S.com||''):'';if(com&&!cs.some(c=>c.dataset.c===com))com='';if(!com&&cs.length===1)com=cs[0].dataset.c;
  sc.innerHTML=`<option value="" disabled${com?'':' selected'}>— Choisis une ville —</option>`+cs.map(c=>`<option value="${E(c.dataset.c)}"${c.dataset.c===com?' selected':''}>${E(c.dataset.c)} (${nb(c)})</option>`).join('');
@@ -1518,8 +1526,10 @@ document.querySelectorAll('#plSelBar button').forEach(b=>b.onclick=()=>{const ps
  else if(b.dataset.a==='off')ps.forEach(p=>p.layer&&decharge(p));
  else{const bb=ps.reduce((a,p)=>[Math.min(a[0],p.bbox[0]),Math.min(a[1],p.bbox[1]),Math.max(a[2],p.bbox[2]),Math.max(a[3],p.bbox[3])],[180,90,-180,-90]);map.fitBounds([[bb[1],bb[0]],[bb[3],bb[2]]])}});
 // ---------- onglets Ici / Tous ----------
+store.set('plSel',{});{const r=document.getElementById('rub-plans');if(r)r.addEventListener('toggle',()=>{if(!r.open)plSelRaz()})}
 let ONG='ici';document.querySelectorAll('#plOng button').forEach(b=>b.onclick=()=>ongletPl(b.dataset.o));
-function ongletPl(o,sil){ONG=o;store.set('ongletPl',o);document.querySelectorAll('#plOng button').forEach(b=>b.classList.toggle('on',b.dataset.o===o));
+function plSelRaz(){store.set('plSel',{});try{plSelApplique()}catch(e){}}
+function ongletPl(o,sil){if(o!=='tous'&&ONG==='tous')store.set('plSel',{});ONG=o;store.set('ongletPl',o);document.querySelectorAll('#plOng button').forEach(b=>b.classList.toggle('on',b.dataset.o===o));
  document.getElementById('plans').style.display=o==='tous'?'':'none';document.getElementById('plIci').style.display=o==='ici'?'':'none';if(o==='ici'){if(!sil)document.getElementById('filtre').value='';iciMaj()}plSelApplique()}
 function courtNom(p){const n=p.nom||'',c=p.com||'';const m=n.match(/^IGC (.+?) – (.*)$/);if(m&&sansAcc(m[1])===sansAcc(c))return 'IGC · '+m[2].charAt(0).toUpperCase()+m[2].slice(1);return n}
 function iciMaj(){const box=document.getElementById('plIci');if(!box||ONG!=='ici'||!P.length||!P[0].ui)return;const b=map.getBounds(),c=map.getCenter();
@@ -2376,7 +2386,7 @@ const cvfCb=document.getElementById('cvf');cvfCb.checked=store.get('cvf',false);
 
 // ---------- photos aériennes d'époque (clichés IGN « Remonter le temps ») ----------
 const PVA={on:false,annee:null,ds:[],imgs:[],fp:L.layerGroup(),charges:{},tm:null,cadres:true,plus:false,op:store.get('pva_op',1),pt:null,seq:0,cache:new Map()};
-const pvaCb=document.getElementById('pva'),pvaBox=document.getElementById('pvaBox');
+const pvaCb=document.getElementById('pva'),pvaBox=document.getElementById('pvaBox');document.getElementById('bPva').onclick=()=>{pvaCb.checked=!pvaCb.checked;pvaCb.onchange();if(pvaCb.checked){const t=document.getElementById('tgOutils');if(t)t.open=true}};
 const WFS='https://data.geopf.fr/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=json&srsName=EPSG:4326';
 function pvaPoly3857(b){b=b||map.getBounds();const R=6378137,X=lo=>lo*Math.PI/180*R,Y=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*R;const x0=X(b.getWest()),x1=X(b.getEast()),y0=Y(b.getSouth()),y1=Y(b.getNorth());return `POLYGON((${x0} ${y0},${x1} ${y0},${x1} ${y1},${x0} ${y1},${x0} ${y0}))`}
 async function pvaGet(u){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);try{return await (await fetch(u,{signal:ac.signal})).json()}finally{clearTimeout(to)}}
@@ -2456,7 +2466,7 @@ function pvaListe(){const el=document.getElementById('pvaList');if(!el)return;co
  ks.forEach(k=>{const c=PVA.charges[k],d=document.createElement('div');d.className='pvaC';
   d.innerHTML=`<span class="pvaT">${c.etat?c.etat+' ':''}${c.nom}</span><button title="Autre photo au même endroit">⤼</button><button title="Tourner (toute la mission)">↻</button><button title="Miroir (toute la mission)">⇋</button><button title="Retirer">✕</button>`;
   d.children[1].onclick=()=>pvaAutre(k);d.children[2].onclick=()=>c.ly&&pvaTourne(k,1,0);d.children[3].onclick=()=>c.ly&&pvaTourne(k,0,1);d.children[4].onclick=()=>pvaRetire(k);el.appendChild(d)})}
-pvaCb.onchange=()=>{PVA.on=pvaCb.checked;store.set('pva_on',PVA.on);if(!PVA.on)store.set('pva_an',null);if(PVA.on){PVA.fp.addTo(map);pvaSquel();pvaMissions()}else{map.removeLayer(PVA.fp);Object.keys(PVA.charges).forEach(pvaRetire);PVA.annee=null;PVA.pt=null;PVA.zone=PVA.izone=null;pvaBox.innerHTML=''}};
+pvaCb.onchange=()=>{PVA.on=pvaCb.checked;{const b=document.getElementById('bPva'),r=document.getElementById('pvaRow');if(b)b.classList.toggle('on',PVA.on);if(r)r.style.display=PVA.on?'':'none'}store.set('pva_on',PVA.on);if(!PVA.on)store.set('pva_an',null);if(PVA.on){PVA.fp.addTo(map);pvaSquel();pvaMissions()}else{map.removeLayer(PVA.fp);Object.keys(PVA.charges).forEach(pvaRetire);PVA.annee=null;PVA.pt=null;PVA.zone=PVA.izone=null;pvaBox.innerHTML=''}};
 map.on('moveend',()=>{if(!PVA.on)return;clearTimeout(PVA.tm);PVA.tm=setTimeout(pvaMissions,600)});
 if(store.get('pva_on',false)){PVA.annee=store.get('pva_an',null);pvaCb.checked=true;pvaCb.onchange()}
 
