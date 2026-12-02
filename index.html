@@ -1417,16 +1417,25 @@ let P=[];const etat=store.get('plans',{});const contours=L.featureGroup();
 const contCb=document.getElementById('cont');contCb.checked=store.get('cont',true);
 contCb.onchange=()=>{contCb.checked?contours.addTo(map):map.removeLayer(contours);store.set('cont',contCb.checked)};
 function sauve(){const o={};P.forEach(p=>{if(p.layer||p.op!==1)o[p.id]={on:!!p.layer,op:p.op}});store.set('plans',o)}
-function charge(p,aller){
+// ---------- carte de confiance d'un plan (ex. Napoléon) : proposée quand on active le plan ----------
+let CF_RESTO=false;const CF_OP=0.3;
+function cfOn(p){if(!p.cf||p.cfl||!p.layer)return;p.cfl=new CTile({d:p.cf.d,o:p.cf.o,minZoom:p.min||13,maxZoom:22,maxNativeZoom:p.cf.nat||18,minNativeZoom:p.cf.minNat||11,bounds:L.latLngBounds([p.bbox[1],p.bbox[0]],[p.bbox[3],p.bbox[2]]),pane:'plans',opacity:CF_OP,keepBuffer:1,updateWhenZooming:false,zIndex:900}).addTo(map);store.set('cf_'+p.id,true)}
+function cfOff(p,garde){if(p.cfl){map.removeLayer(p.cfl);p.cfl=null}if(!garde)store.set('cf_'+p.id,false)}
+function cfDemande(p){document.getElementById('cfPop')?.remove();const d=document.createElement('div');d.id='cfPop';
+ d.style.cssText='position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3000;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:10px 12px;font:14px system-ui;max-width:92vw;text-align:center';
+ d.innerHTML='<div style="font-weight:600;margin-bottom:4px">Afficher la carte de confiance ?</div><div style="font-size:12px;color:#555;margin-bottom:8px">🟢 sûr · 🟠 moyen · 🔴 à vérifier (calage du plan)</div><button id="cfOui" style="margin-right:8px">Oui</button><button id="cfNon">Non</button>';
+ document.body.appendChild(d);d.querySelector('#cfOui').onclick=()=>{d.remove();cfOn(p)};d.querySelector('#cfNon').onclick=()=>{d.remove();cfOff(p)};setTimeout(()=>d.remove(),20000)}
+function charge(p,aller){const cfAvant=!!p.layer;
  if(!p.layer&&p.adj){p.layer=new AdjL(adjGet(p)||adjDef(p),p.op).addTo(map);const Ly=p.layer;lire(p.adj.img,p.o).then(b=>b&&createImageBitmap(new Blob([b],{type:'image/webp'}))).then(im=>{if(im){Ly.img=im;Ly.redraw()}});p.ui.cb.checked=true;p.ui.row.classList.add('actif');p.poly&&p.poly.setStyle({fillOpacity:0,weight:1,dashArray:'4 4'})}
  if(!p.layer&&p.u){p.layer=new PTile({p,minZoom:p.min||12,maxZoom:22,maxNativeZoom:p.nat,minNativeZoom:p.minNat,bounds:L.latLngBounds([p.bbox[1],p.bbox[0]],[p.bbox[3],p.bbox[2]]),pane:'plans',opacity:p.op,keepBuffer:1,updateWhenZooming:false}).addTo(map);p.ui.cb.checked=true;p.ui.row.classList.add('actif');p.poly&&p.poly.setStyle({fillOpacity:0,weight:1,dashArray:'4 4'})}
  if(!p.layer&&!p.adj){const sv=adjGet(p);if(sv&&!estNeutre(p,sv)){p.layer=new TAdjL(p,sv,p.op).addTo(map);p.ui.cb.checked=true;p.ui.row.classList.add('actif');p.poly&&p.poly.setStyle({fillOpacity:0,weight:1,dashArray:'4 4'})}}
  if(!p.layer){p.layer=new CTile({d:p.d,o:p.o,minZoom:p.min||13,maxZoom:22,maxNativeZoom:p.nat||19,minNativeZoom:p.minNat||15,bounds:L.latLngBounds([p.bbox[1],p.bbox[0]],[p.bbox[3],p.bbox[2]]),pane:'plans',opacity:p.op,keepBuffer:1,updateWhenZooming:false}).addTo(map);
   p.ui.cb.checked=true;p.ui.row.classList.add('actif');p.poly&&p.poly.setStyle({fillOpacity:0,weight:1,dashArray:'4 4'})}
  if(p.extra&&!p.xl)chargeExtra(p);
+ if(p.cf&&!cfAvant&&p.layer){if(CF_RESTO){if(store.get('cf_'+p.id,false))cfOn(p)}else cfDemande(p)}
  if(aller)map.fitBounds([[p.bbox[1],p.bbox[0]],[p.bbox[3],p.bbox[2]]],{maxZoom:17});
  sauve();majNb();adjMaj();ordreMaj()}
-function decharge(p){if(p.layer){map.removeLayer(p.layer);p.layer=null}if(p.xl){map.removeLayer(p.xl);p.xl=null}p.ui.cb.checked=false;p.ui.row.classList.remove('actif');p.poly&&p.poly.setStyle({fillOpacity:.15,weight:2,dashArray:null});sauve();majNb();adjMaj();ordreMaj()}
+function decharge(p){cfOff(p,true);document.getElementById('cfPop')?.remove();if(p.layer){map.removeLayer(p.layer);p.layer=null}if(p.xl){map.removeLayer(p.xl);p.xl=null}p.ui.cb.checked=false;p.ui.row.classList.remove('actif');p.poly&&p.poly.setStyle({fillOpacity:.15,weight:2,dashArray:null});sauve();majNb();adjMaj();ordreMaj()}
 const colT={salle:'#c0f',info:'#08f',pa:'#f00',pb:'#f60',vehicule:'#555',cao:'#0a0',caf:'#060',passage:'#fa0',elec:'#ff0',danger:'#f00'};
 const colR={principal:'#e00',secondaire:'#f80',chemin:'#fc0'};
 async function chargeExtra(p){p.xl=L.layerGroup().addTo(map);const bx=await lire('extra/'+p.extra);if(!bx||!p.xl)return;const j=JSON.parse(new TextDecoder().decode(bx));if(!p.xl)return;
@@ -1448,6 +1457,7 @@ function ordreMaj(){const act=P.filter(p=>p.layer);ORD=ORD.filter(id=>act.some(p
   rg.oninput=()=>{p.op=+rg.value;p.layer&&p.layer.setOpacity(p.op);const pr=p.ui&&p.ui.row.querySelector('input[type=range]');if(pr)pr.value=p.op;sauve()};
   dots.onclick=e=>{e.stopPropagation();const mv=j=>{ORD.splice(i,1);ORD.splice(j,0,id);ordreMaj()};popMenu(dots,[
    ['🔍 Aller sur ce plan',()=>{charge(p,true);plier()}],
+   ...(p.cf?[[p.cfl?'🎨 Masquer la carte de confiance':'🎨 Afficher la carte de confiance',()=>{p.cfl?cfOff(p):cfOn(p)}]]:[]),
    ...(i>0?[['⏫ Tout en haut',()=>mv(0)]]:[]),...(i<ORD.length-1?[['⏬ Tout en bas',()=>mv(ORD.length-1)]]:[]),
    ...(p.ui&&p.ui.aj?[['🎯 Ajuster',()=>p.ui.aj.click()]]:[]),
    ['✖️ Décharger',()=>decharge(p),1]])};
@@ -1499,7 +1509,7 @@ function initPlans(j){
     dt.onclick=e=>{e.stopPropagation();popMenu(dt,[['🔍 Aller sur ce plan',()=>bt.click()],[aj.textContent==='🔒'?'🔒 Déverrouiller / ajuster':'🎯 Ajuster la position',()=>aj.click()],['✏️ Renommer',()=>rn.click()],...(p.u?[['📍 Modifier le calage',()=>{impModifier(p);}]]:[]),...(upPeutSuppr(p)?[['🗑 Supprimer pour tout le monde…',()=>upSupprimer(p),1]]:(!p.u&&UP.admin)?[['🗑 Supprimer de l\'atlas…',()=>sp.click(),1]]:[])])}}
    if(p.contour){p.poly=L.polygon(p.multi?p.contour.map(r=>[r.map(c=>[c[1],c[0]])]):p.contour.map(c=>[c[1],c[0]]),{pane:'cont',color:'#d60',weight:2,fillColor:'#f90',fillOpacity:.15}).bindTooltip(p.nom,{sticky:true,className:'contour-lbl'});
     p.poly.on('click',e=>{L.DomEvent.stop(e);p.layer?decharge(p):charge(p,false)});contours.addLayer(p.poly)}
-   if(s.on&&!pmMasque(p.id))charge(p,false)});
+   if(s.on&&!pmMasque(p.id)){CF_RESTO=true;try{charge(p,false)}finally{CF_RESTO=false}}});
   Object.keys(coms).sort((a,b)=>a==='Autres'?1:b==='Autres'?-1:a.localeCompare(b,'fr')).forEach(c=>det.appendChild(coms[c]));
   box.appendChild(det)});
  comMaj();ongletPl(store.get('ongletPl','ici'));
@@ -1902,7 +1912,7 @@ async function cptAff(){const el=document.getElementById('cpt');if(!el)return;
   else h+='<div style="margin-top:6px;color:#888">Aucune demande en attente.</div>';
   let VU={};try{VU=(await vuLire()).m}catch(_){}
   h+='<div style="margin-top:6px;font-weight:600">Comptes</div>';for(const [k,e] of ok)h+=`<div class="l"><span>${(VU[k]&&Date.now()-VU[k].d<6*60e3)?'🟢 ':''}${anEsc(await nom(e))}${e.a?' 👑':''} <small style="color:#888">${(VU[k]&&Date.now()-VU[k].d<6*60e3)?'en ligne':vuTxt(VU[k]&&VU[k].d)}${VU[k]&&VU[k].a?' · '+VU[k].a:''}</small>${(VU[k]&&Date.now()-VU[k].d<6*60e3&&VU[k].o&&VU[k].o.length)?'<div style="font-size:11.5px;color:#555;margin:1px 0 2px 18px;line-height:1.35">'+VU[k].o.map(anEsc).join('<br>')+'</div>':''}</span>${k===hm?'':`<span><button data-a="${k}">${e.a?'Retirer admin':'Admin'}</button><button data-d="${k}">Supprimer</button></span>`}</div>`}
- if(admin){const n=PM.filter(x=>x.del&&!x.pg).length;h+=`<div style="margin-top:8px;font-weight:600">🗑 Effacement GitHub des plans supprimés</div><div style="font-size:12px;color:#555">${admTok()?'Clé admin enregistrée sur cet appareil ✅':'Pas de clé admin sur cet appareil : les plans supprimés restent cachés mais pas effacés.'}${n?' · '+n+' en attente':''}</div><div><input id="cAdm" type="password" autocomplete="off" placeholder="Coller la clé admin GitHub"><button id="cAdmOk">Enregistrer</button>${admTok()?'<button id="cAdmX">Retirer</button>':''}</div>`}
+  if(admin&&!admTok()&&PM.some(x=>x.del&&!x.pg)){const n=PM.filter(x=>x.del&&!x.pg).length;h+=`<div style="margin-top:8px;font-weight:600">🗑 Effacement GitHub des plans supprimés</div><div style="font-size:12px;color:#555">${admTok()?'Clé admin enregistrée sur cet appareil ✅':'Pas de clé admin sur cet appareil : les plans supprimés restent cachés mais pas effacés.'}${n?' · '+n+' en attente':''}</div><div><input id="cAdm" type="password" autocomplete="off" placeholder="Coller la clé admin GitHub"><button id="cAdmOk">Enregistrer</button>${admTok()?'<button id="cAdmX">Retirer</button>':''}</div>`}
  h+='<div id="cMsg" style="color:#1a7f37;margin-top:3px"></div>';el.innerHTML=h;const msg=t=>{const m=document.getElementById('cMsg');if(m)m.textContent=t};const q=i=>document.getElementById(i);
  if(q('cAdmOk'))q('cAdmOk').onclick=()=>{const v=q('cAdm').value.trim();if(!v)return;try{localStorage.setItem(ADM_KEY,v)}catch(e){};q('cAdm').value='';cptAff();pmPurge().catch(()=>{})};
  if(q('cAdmX'))q('cAdmX').onclick=()=>{try{localStorage.removeItem(ADM_KEY)}catch(e){};cptAff()};
