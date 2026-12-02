@@ -667,8 +667,12 @@ document.addEventListener('change',()=>setTimeout(compteurs,0));setInterval(comp
 // un seul chemin d'onglets ouvert : ouvrir un onglet ou sous-onglet referme tous les autres (sauf la liste des plans, gérée par les menus déroulants)
 {const ex=d=>d.closest('#plans')||document.body.classList.contains('menuEd')||document.getElementById('p').classList.contains('menuEd');
  document.addEventListener('toggle',e=>{const d=e.target,c=document.getElementById('corps');if(!(d instanceof HTMLDetailsElement)||!c||!c.contains(d)||ex(d))return;
-  if(d.open){c.querySelectorAll('details[open]').forEach(o=>{if(o!==d&&!o.contains(d)&&!d.contains(o)&&!o.closest('#plans'))o.open=false})}
-  else d.querySelectorAll('details[open]').forEach(o=>{if(!o.closest('#plans'))o.open=false})},true)}
+  if(d.open){c.querySelectorAll('details[open]').forEach(o=>{if(o!==d&&!o.contains(d)&&!d.contains(o)&&!o.closest('#plans'))o.open=false});
+   // Safari : force le recalcul de l'affichage (sinon des trous peuvent rester)
+   const k=d.querySelector(':scope>div');if(k){k.style.display='none';void k.offsetHeight;k.style.display=''}}},true);
+ // à l'ouverture d'un onglet par un toucher : ses sous-onglets restés ouverts sont refermés AVANT l'affichage
+ document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('summary');const d=sm&&sm.parentElement,c=document.getElementById('corps');
+  if(!(d instanceof HTMLDetailsElement)||d.open||!c||!c.contains(d)||ex(d))return;d.querySelectorAll('details[open]').forEach(o=>{if(!o.closest('#plans'))o.open=false})},true)}
 {const app=document.createElement('div');app.id='app';document.body.appendChild(app);for(const id of ['p','fiche','adjB','adjP','bulle']){const e=document.getElementById(id);if(e)app.appendChild(e)}}
 // dans l'appli Android (WebView), zoom par niveau entier : évite les fines lignes entre les tuiles
 const APPLI=/; wv\)/.test(navigator.userAgent);
