@@ -664,6 +664,11 @@ function compteurs(){try{const f=document.getElementById('cptF'),c=document.getE
  document.querySelectorAll('#rub-couches details.sousrub, #rub-fonds details.sousrub').forEach(d=>{const sm=d.querySelector(':scope>summary');if(!sm)return;let k=sm.querySelector('.sc');if(!k){k=document.createElement('span');k.className='sc';sm.appendChild(k)}
   const cbs=[...d.querySelectorAll('.cou > label > input[type=checkbox], .fond-item .fond-titre > input[type=checkbox]')];k.textContent=cbs.length?cbs.filter(i=>i.checked).length+' / '+cbs.length:''})}catch(e){}}
 document.addEventListener('change',()=>setTimeout(compteurs,0));setInterval(compteurs,2000);
+// un seul chemin d'onglets ouvert : ouvrir un onglet ou sous-onglet referme tous les autres (sauf la liste des plans, gérée par les menus déroulants)
+{const ex=d=>d.closest('#plans')||document.body.classList.contains('menuEd')||document.getElementById('p').classList.contains('menuEd');
+ document.addEventListener('toggle',e=>{const d=e.target,c=document.getElementById('corps');if(!(d instanceof HTMLDetailsElement)||!c||!c.contains(d)||ex(d))return;
+  if(d.open){c.querySelectorAll('details[open]').forEach(o=>{if(o!==d&&!o.contains(d)&&!d.contains(o)&&!o.closest('#plans'))o.open=false})}
+  else d.querySelectorAll('details[open]').forEach(o=>{if(!o.closest('#plans'))o.open=false})},true)}
 {const app=document.createElement('div');app.id='app';document.body.appendChild(app);for(const id of ['p','fiche','adjB','adjP','bulle']){const e=document.getElementById(id);if(e)app.appendChild(e)}}
 // dans l'appli Android (WebView), zoom par niveau entier : évite les fines lignes entre les tuiles
 const APPLI=/; wv\)/.test(navigator.userAgent);
