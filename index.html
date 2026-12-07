@@ -2945,7 +2945,7 @@ function ecrItems(){const G={f:[],a:[],c:[],p:[],t:[]};
   (row.closest('#rub-couches')?G.a:G.f).push({nom,sun:id==='ls',op:sl?+sl.value:null,setOp:v=>{sl.value=v;sl.oninput()},off:()=>{cb.checked=false;cb.onchange()},
    up:j<fondsOrdre.length-1?()=>{fondsOrdre.splice(j,1);fondsOrdre.splice(j+1,0,id);fondSync()}:null,down:j>0?()=>{fondsOrdre.splice(j,1);fondsOrdre.splice(j-1,0,id);fondSync()}:null})});
  // couches à cocher (menu Fonds + Couches)
- [...new Set(document.querySelectorAll('#corps .cou > label > input[type=checkbox], #rub-couches .cou > label > input[type=checkbox], #rub-fonds .cou > label > input[type=checkbox]'))].forEach(cb=>{if(!cb.checked)return;const cou=cb.closest('.cou'),op=cou.querySelector(':scope > input.op');
+ [...new Set(document.querySelectorAll('#corps .cou > label > input[type=checkbox], #rub-couches .cou > label > input[type=checkbox], #rub-fonds .cou > label > input[type=checkbox]'))].forEach(cb=>{if(!cb.checked||cb.id==='net'||cb.id==='calq')return;const cou=cb.closest('.cou'),op=cou.querySelector(':scope > input.op');
   G.c.push({nom:ecrNomLab(cb.parentElement),op:op?+op.value:null,setOp:v=>{op.value=v;op.dispatchEvent(new Event('input',{bubbles:true}))},off:()=>{cb.checked=false;cb.dispatchEvent(new Event('change',{bubbles:true}))}})});
  // superposition ouverte depuis Deep Search
  try{if(typeof dsEcr==='function')dsEcr().forEach(x=>G.c.push(x))}catch(e){}
