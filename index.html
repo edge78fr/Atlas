@@ -1189,7 +1189,7 @@ async function nvReprise(force){if(!navigator.onLine||document.hidden||document.
  if(!force&&Date.now()-NVR.last<5*60e3)return;NVR.last=Date.now();
  let neuf=[],maj=false;
  try{const h=await nvEmpreinte();maj=!!(h&&NVR.h0&&h!==NVR.h0)}catch(e){}
- try{const buf=await lire('plans.json');if(buf){const pj=JSON.parse(new TextDecoder().decode(buf));try{await upFusion(pj)}catch(e){}
+ try{const buf=await lire('plans.json');if(buf){const pj=JSON.parse(new TextDecoder().decode(buf));try{await upFusion(pj)}catch(e){}try{pj.plans=pj.plans.filter(planVu)}catch(e){}
   const vu=+store.get('nv_vu',0)||0,ids=new Set(P.map(p=>p.id));
   pj.plans.forEach(p=>{const t=p.u?Math.max(p.cree||0,p.mod||0):(p.maj||0);if(t>vu&&!NVR.vus.has(p.id+'|'+t)&&!(NV.ids.has(p.id)&&(P.find(x=>x.id===p.id)||{}).maj===p.maj)){
    neuf.push({nom:p.nom,typ:p.u?((p.cree||0)>vu?'ajouté':'calage modifié'):(p.majT||'mis à jour'),qui:p.u?(p.an_||''):'',cle:p.id+'|'+t,nouveauIci:!ids.has(p.id)})}})}}catch(e){}
@@ -1395,8 +1395,9 @@ document.addEventListener('input',e=>{if(!e.target.closest('#favListe'))setTimeo
 setInterval(()=>{const r=document.getElementById('rub-favoris');if(r&&r.open)favSync()},1500);
 favAff();
 {const ip0=initPlans;initPlans=function(...x){const r=ip0.apply(this,x);try{favAff();if(favMode)favStars()}catch(e){}return r}}
+function planVu(p){if(!p||!p.pour||!p.pour.length)return true;const u=(typeof USER==='string'?USER:'').trim().toLowerCase();return !!u&&p.pour.some(x=>String(x).trim().toLowerCase()===u)}
 const memDK=()=>{try{return sessionStorage.getItem('atlas_dk')||localStorage.getItem('atlas_dk')}catch(e){return null}};
-async function demarre(dk){await cles(dk);setTimeout(anSyncInit,500);const buf=await lire('plans.json');if(!buf)throw 'données';document.getElementById('lock').style.display='none';if(zonCb.checked)zonOn();if(eurCb.checked)eurOn();if(cvfCb.checked)cvfOn();if(aquCb.checked)aquOn();{const pj=JSON.parse(new TextDecoder().decode(buf));try{await upFusion(pj)}catch(e){}try{nvCalc(pj.plans)}catch(e){}initPlans(pj);try{hiBadge()}catch(e){}setTimeout(upDroitsMaj,3000);setTimeout(()=>{try{nvPopup()}catch(e){}},1200)}fondsReg.forEach(l=>{if(l instanceof PlanL&&map.hasLayer(l))l.onAdd()});if(!navigator.onLine)setTimeout(hlVueHL,50)}
+async function demarre(dk){await cles(dk);setTimeout(anSyncInit,500);const buf=await lire('plans.json');if(!buf)throw 'données';document.getElementById('lock').style.display='none';if(zonCb.checked)zonOn();if(eurCb.checked)eurOn();if(cvfCb.checked)cvfOn();if(aquCb.checked)aquOn();{const pj=JSON.parse(new TextDecoder().decode(buf));try{await upFusion(pj)}catch(e){}try{pj.plans=pj.plans.filter(planVu)}catch(e){}try{nvCalc(pj.plans)}catch(e){}initPlans(pj);try{hiBadge()}catch(e){}setTimeout(upDroitsMaj,3000);setTimeout(()=>{try{nvPopup()}catch(e){}},1200)}fondsReg.forEach(l=>{if(l instanceof PlanL&&map.hasLayer(l))l.onAdd()});if(!navigator.onLine)setTimeout(hlVueHL,50)}
 let mode='u',DKtmp=null;const $id=i=>document.getElementById(i);
 function lockMode(m,txt){mode=m;$id('modeU').style.display=m==='u'?'':'none';$id('modeC').style.display=m==='c'?'':'none';$id('modeN').style.display=m==='n'?'':'none';
  $id('bGo').textContent=m==='u'?'Se connecter':m==='c'?'Valider le code':'Envoyer ma demande';$id('basc').textContent=m==='u'?"Pas encore de compte ? Entre le code d'accès":'← Retour à la connexion';
