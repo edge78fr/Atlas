@@ -3022,7 +3022,7 @@ map.createPane('vsp').style.zIndex=640;
 async function vsIdx(p){if(!VS.idx[p.id]){const b=await lire(p.vis.d+'/points',p.vis.o);VS.idx[p.id]=b?JSON.parse(new TextDecoder().decode(b)):[]}return VS.idx[p.id]}
 function vsMaj(){try{const Lp=P.filter(p=>p.vis&&p.layer);vsB.style.display=Lp.length?'block':'none';vsB.classList.toggle('on',VS.on&&Lp.length>0);if(VS.grp){map.removeLayer(VS.grp);VS.grp=null}if(!VS.on||!Lp.length)return;
  const g=VS.grp=L.layerGroup().addTo(map);Lp.forEach(p=>vsIdx(p).then(pts=>{if(VS.grp!==g||!p.layer)return;pts.forEach(q=>L.circleMarker(q.ll,{pane:'vsp',radius:7,color:'#3a2a00',weight:2,fillColor:'#ffd54a',fillOpacity:1}).on('click',e=>{L.DomEvent.stop(e);vsOuvre(p,q.id)}).addTo(g))}).catch(()=>{}))}catch(e){}}
-vsB.onclick=()=>{VS.on=!VS.on;store.set('vs_on',VS.on);vsMaj()};
+L.DomEvent.disableClickPropagation(vsB);vsB.onclick=e=>{e.stopPropagation();VS.on=!VS.on;store.set('vs_on',VS.on);vsMaj()};
 {const c0=charge,d0=decharge;charge=function(){const r=c0.apply(this,arguments);vsMaj();return r};decharge=function(){const r=d0.apply(this,arguments);vsMaj();return r}}
 const vsV=document.createElement('div');vsV.id='vsV';vsV.innerHTML='<canvas></canvas><div id="vsN"></div><div id="vsW">Chargement…</div><button id="vsX" title="Fermer">✕</button>';document.body.appendChild(vsV);
 function vsGL(){if(VS.gl)return VS.gl;const c=vsV.querySelector('canvas'),gl=c.getContext('webgl');if(!gl)return null;
