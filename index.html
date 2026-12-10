@@ -1628,8 +1628,8 @@ document.getElementById('go').onclick=chercher;q.onkeydown=e=>{if(e.key==='Enter
 // ---------- coordonnées ----------
 let mesure=null;
 map.on('click',e=>{if(window.DS_DESSIN||mesure||anMode||adjEd||e.anFait||(IMP.on&&IMP.pick)||pvaClic(e))return;const t=`${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
- const d=L.DomUtil.create('div','cp');d.innerHTML=`<b>${t}</b><br><button>Copier</button>`;
- d.querySelector('button').onclick=ev=>{ev.target.textContent=copier(t)?'Copié ✔':'Sélectionne le texte'};
+ const d=L.DomUtil.create('div','cp');d.innerHTML=`<b>${t}</b><br><button>Copier</button> <button class="cpG">📌 Garder ce point</button>`;
+ d.querySelector('button').onclick=ev=>{ev.target.textContent=copier(t)?'Copié ✔':'Sélectionne le texte'};d.querySelector('.cpG').onclick=()=>ppGarde(e.latlng.lat,e.latlng.lng);
  L.popup().setLatLng(e.latlng).setContent(d).openOn(map)});
 // ---------- position ----------
 let posM=null;
@@ -3121,21 +3121,22 @@ function ppFin(garde){if(!PP.on)return;const r=PP.est;
  if(garde&&r.dur<60&&!confirm('Moins d\'une minute de mesure : le point sera peu précis. Terminer quand même ?'))return;
  if(PP.id!==null)navigator.geolocation.clearWatch(PP.id);PP.id=null;PP.on=false;ppVeille(false);PP.mk&&map.removeLayer(PP.mk);PP.cc&&map.removeLayer(PP.cc);PP.mk=PP.cc=null;document.getElementById('ppP').style.display='none';
  if(!garde)return;const ll=ppLL(r.e,r.n),s={t:Date.now(),d:Math.round(r.dur),n:r.nu,ll:[+ll[0].toFixed(7),+ll[1].toFixed(7)],u:+r.u.toFixed(2),a:Math.round(r.am),alt:r.alt==null?null:Math.round(r.alt)},L_=ppPts();
- let x=PP.pid&&L_.find(p=>p.id===PP.pid);if(!x){x={id:'pp'+Date.now().toString(36),nom:'Point '+(L_.length+1),s:[]};L_.push(x)}x.s.push(s);store.set('pp',L_);ppDessine();const c=ppComb(x);map.setView(c.ll,Math.max(map.getZoom(),20));setTimeout(()=>ppOuvre(x.id),300)}
+ let x=PP.pid&&L_.find(p=>p.id===PP.pid);if(!x){x={id:'pp'+Date.now().toString(36),nom:'Point '+(L_.filter(p=>!p.m).length+1),s:[]};L_.push(x)}x.s.push(s);store.set('pp',L_);ppDessine();const c=ppComb(x);map.setView(c.ll,Math.max(map.getZoom(),20));setTimeout(()=>ppOuvre(x.id),300)}
 const ppPts=()=>store.get('pp',[]),ppEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function ppComb(x){const S=x.s;if(S.length===1)return{ll:S[0].ll,u:S[0].u,ok:true};
+function ppComb(x){if(x.m)return{ll:x.ll,u:0,ok:true};const S=x.s;if(S.length===1)return{ll:S[0].ll,u:S[0].u,ok:true};
  const m=ppM(S[0].ll[0]),P=S.map(s=>[(s.ll[1]-S[0].ll[1])*m[0],(s.ll[0]-S[0].ll[0])*m[1]]),W=S.map(s=>1/s.u**2),sw=W.reduce((a,b)=>a+b,0),e=P.reduce((a,p,i)=>a+p[0]*W[i],0)/sw,n=P.reduce((a,p,i)=>a+p[1]*W[i],0)/sw;
  let u=Math.sqrt(1/sw);const ec=P.map(p=>Math.hypot(p[0]-e,p[1]-n)),ok=ec.every((d,i)=>d<=2*Math.hypot(S[i].u,u)+.3);
  if(!ok)u=Math.max(u,Math.sqrt(ec.reduce((a,d)=>a+d*d,0)/S.length)/Math.sqrt(S.length-1||1));
  return{ll:[+(S[0].ll[0]+n/m[1]).toFixed(7),+(S[0].ll[1]+e/m[0]).toFixed(7)],u,ok,ec}}
-function ppDessine(){PP.lg.clearLayers();ppPts().forEach(x=>{const c=ppComb(x);L.circle(c.ll,{radius:c.u,weight:1,color:'#dc2626',fillColor:'#dc2626',fillOpacity:.12,interactive:false}).addTo(PP.lg);
- L.marker(c.ll,{icon:L.divIcon({className:'',html:'<div class="ppI">🎯</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(PP.lg).on('click',()=>ppOuvre(x.id))});if(!map.hasLayer(PP.lg))PP.lg.addTo(map)}
-function ppOuvre(id){const x=ppPts().find(p=>p.id===id);if(!x)return;const c=ppComb(x),ql=ppQual(c.u),co=c.ll[0].toFixed(7)+', '+c.ll[1].toFixed(7);
+function ppDessine(){PP.lg.clearLayers();ppPts().forEach(x=>{const c=ppComb(x);if(x.m){L.marker(c.ll,{icon:L.divIcon({className:'',html:'<div class="ppI">📌</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(PP.lg).on('click',e=>{L.DomEvent.stop(e);ppOuvre(x.id)});return}L.circle(c.ll,{radius:c.u,weight:1,color:'#dc2626',fillColor:'#dc2626',fillOpacity:.12,interactive:false}).addTo(PP.lg);
+ L.marker(c.ll,{icon:L.divIcon({className:'',html:'<div class="ppI">🎯</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(PP.lg).on('click',e=>{L.DomEvent.stop(e);ppOuvre(x.id)})});if(!map.hasLayer(PP.lg))PP.lg.addTo(map)}
+function ppOuvre(id){const x=ppPts().find(p=>p.id===id);if(!x)return;if(x.m){L.popup({maxWidth:290}).setLatLng(x.ll).setContent('<b>📌 '+ppEsc(x.nom)+'</b><div style="font:600 14px ui-monospace,monospace;margin:4px 0;user-select:all">'+x.ll[0].toFixed(6)+', '+x.ll[1].toFixed(6)+'</div><div style="margin-top:6px"><button onclick="ppCopie(\''+id+'\')">📋 Copier</button> <button onclick="ppNom(\''+id+'\')">✏️ Renommer</button> <button onclick="ppSuppr(\''+id+'\')">🗑️ Supprimer</button></div>').openOn(map);return}const c=ppComb(x),ql=ppQual(c.u),co=c.ll[0].toFixed(7)+', '+c.ll[1].toFixed(7);
  const ses=x.s.map((s,i)=>'<div style="font-size:11px;opacity:.75">Session '+(i+1)+' : '+new Date(s.t).toLocaleDateString('fr-FR')+' · '+Math.floor(s.d/60)+' min '+(s.d%60)+' s · ±'+String(s.u.toFixed(1)).replace('.',',')+' m'+(c.ec?' · écart '+c.ec[i].toFixed(1).replace('.',',')+' m':'')+'</div>').join('');
  L.popup({maxWidth:290}).setLatLng(c.ll).setContent('<b>🎯 '+ppEsc(x.nom)+'</b><div style="font:600 14px ui-monospace,monospace;margin:4px 0;user-select:all">'+co+'</div><div><b>± '+c.u.toFixed(1).replace('.',',')+' m</b> <span style="color:'+ql[1]+'">'+ql[0]+'</span>'+(x.s.length>1?' · '+x.s.length+' sessions'+(c.ok?' qui concordent':' <b style="color:#dc2626">en désaccord</b>'):'')+'</div>'+ses+(x.s.length<2?'<div style="font-size:11px;margin-top:4px">💡 Refais une session un autre jour ou à une autre heure : si les deux tombent au même endroit, le point est fiable.</div>':'')+'<div style="margin-top:6px"><button onclick="ppCopie(\''+id+'\')">📋 Copier</button> <button onclick="ppStart(\''+id+'\')">➕ Session</button> <button onclick="ppNom(\''+id+'\')">✏️</button> <button onclick="ppSuppr(\''+id+'\')">🗑️</button></div>').openOn(map)}
 window.ppCopie=id=>{const x=ppPts().find(p=>p.id===id),c=ppComb(x),t=c.ll[0].toFixed(7)+', '+c.ll[1].toFixed(7);try{navigator.clipboard.writeText(t);info.textContent='Coordonnées copiées.'}catch(e){prompt('Coordonnées :',t)}};
 window.ppNom=id=>{const L_=ppPts(),x=L_.find(p=>p.id===id),n=prompt('Nom du point :',x.nom);if(n){x.nom=n.slice(0,40);store.set('pp',L_);ppDessine();ppOuvre(id)}};
-window.ppSuppr=id=>{if(!confirm('Supprimer ce point précis ?'))return;store.set('pp',ppPts().filter(p=>p.id!==id));map.closePopup();ppDessine()};
+window.ppGarde=(la,lo)=>{const L_=ppPts(),x={id:'pm'+Date.now().toString(36),nom:'Repère '+(L_.filter(p=>p.m).length+1),m:1,ll:[+la.toFixed(7),+lo.toFixed(7)]};L_.push(x);store.set('pp',L_);map.closePopup();ppDessine();info.textContent='Point gardé. Touche-le pour le renommer ou le supprimer.'};
+window.ppSuppr=id=>{if(!confirm('Supprimer ce point ?'))return;store.set('pp',ppPts().filter(p=>p.id!==id));map.closePopup();ppDessine()};
 window.ppStart=ppStart;ppDessine();
 document.getElementById('gpsA').onclick=()=>ppStart();
 
