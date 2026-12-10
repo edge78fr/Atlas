@@ -1948,7 +1948,7 @@ async function pmEfface(id){const nf=await nomF('plans.json'),pth=`t/${nf.slice(
   const nc=await agh(repo,'/git/commits',{method:'POST',body:JSON.stringify({message:'Tuiles du plan supprimé effacées : '+id,tree:base,parents:[head]})});
   try{await agh(repo,'/git/refs/heads/main',{method:'PATCH',body:JSON.stringify({sha:nc.sha,force:false})});return}catch(e){if(e.message!=='conflit'||k>3)throw e;await dodo(2000)}}}
 // ---------- comptes (pseudo + mot de passe) ----------
-async function uEcrire(maj){for(let k=0;k<3;k++){const g=await nGet(NSITE+'.users');const F=g?{...JSON.parse(new TextDecoder().decode(b64d(g.content.replace(/\s/g,'')))),sha:g.sha}:{u:{},sha:null};maj(F.u);const r=await nPut(NSITE+'.users',n64e(te.encode(JSON.stringify({v:1,u:F.u}))),F.sha,'comptes');if(r!=='conflit')return;}throw new Error('conflit')}
+async function uEcrire(maj){for(let k=0;k<5;k++){let g;try{g=await nGet(NSITE+'.users')}catch(x){if(k<4&&/GitHub 5\d\d/.test(x.message)){await new Promise(z=>setTimeout(z,1500*(k+1)));continue}throw x}const F=g?{...JSON.parse(new TextDecoder().decode(b64d(g.content.replace(/\s/g,'')))),sha:g.sha}:{u:{},sha:null};maj(F.u);let r;try{r=await nPut(NSITE+'.users',n64e(te.encode(JSON.stringify({v:1,u:F.u}))),F.sha,'comptes')}catch(x){if(k<4&&/GitHub 5\d\d/.test(x.message)){await new Promise(z=>setTimeout(z,1500*(k+1)));continue}throw x}if(r!=='conflit')return;}throw new Error('conflit')}
 async function uEntree(pseudo,mdp,admin,dkx){const h=await uHash(pseudo),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
  const w=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode('atlas-user:'+h)},await uKek(mdp,salt),dkx||DKraw);return [h,{s:n64e(salt),i:n64e(iv),w:n64e(new Uint8Array(w)),a:!!admin,n:await nEnc({p:pseudo.trim()}),d:Date.now()}]}
 async function cptAff(){const el=document.getElementById('cpt');if(!el)return;
@@ -1976,7 +1976,7 @@ async function cptAff(){const el=document.getElementById('cpt');if(!el)return;
  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer ce compte / cette demande ?'))return;try{await uEcrire(u=>{delete u[b.dataset.d]});cptAff()}catch(x){msg('Erreur : '+x.message)}});
  el.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const k=b.dataset.r,e=F.u[k];if(!e)return;const ps=await nom(e);if(ps==='?')return msg('Pseudo illisible : réinitialisation impossible.');
   const m=prompt('Nouveau mot de passe pour « '+ps+' » (8 caractères min.) :');if(!m)return;if(m.length<8)return msg('8 caractères minimum.');
-  try{const [k2,n]=await uEntree(ps,m,e.a);if(k2!==k)return msg('Erreur : pseudo incohérent.');await uEcrire(u=>{if(u[k])Object.assign(u[k],{s:n.s,i:n.i,w:n.w})});msg('Mot de passe de « '+ps+' » changé ✅ Donne-lui le nouveau.');}catch(x){msg('Erreur : '+x.message)}});
+  try{const [k2,n]=await uEntree(ps,m,e.a);if(k2!==k)return msg('Erreur : pseudo incohérent.');await uEcrire(u=>{if(u[k])Object.assign(u[k],{s:n.s,i:n.i,w:n.w})});msg('Mot de passe de « '+ps+' » changé ✅ Donne-lui le nouveau.');}catch(x){msg('Erreur : '+x.message+(/GitHub 5/.test(x.message)?' — GitHub a eu un raté, réessaie dans une minute.':''))}});
  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{try{await uEcrire(u=>{u[b.dataset.a].a=!u[b.dataset.a].a});cptAff()}catch(x){msg('Erreur : '+x.message)}});
 }
 setInterval(()=>{if(NTOK&&!document.hidden&&document.getElementById('cpt')&&USER)cptAff()},120000);
