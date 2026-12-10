@@ -14,7 +14,8 @@ html,body{height:100%;min-height:100vh;min-height:100lvh;margin:0;background:#1d
 #pdrB{position:absolute;z-index:1200;left:calc(16px + env(safe-area-inset-left));bottom:calc(112px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 2px 10px #0005;font-size:21px;padding:0;margin-left:4px}#pdrB.on{background:#f59e0b;border-color:#f59e0b}
 .pdrMe{position:relative}.pdrMe .pt{position:absolute;left:5px;top:5px;width:16px;height:16px;border-radius:50%;background:#f59e0b;border:3px solid #fff;box-shadow:0 0 6px #0008;box-sizing:border-box}.pdrMe .cone{position:absolute;left:-14px;top:-14px;width:54px;height:54px;border-radius:50%;background:conic-gradient(from -25deg,rgba(245,158,11,.7) 0deg,rgba(245,158,11,0) 50deg,transparent 50deg)}
 #gpsB.suit{background:#1a73e8;color:#fff;border-color:#1a73e8}#gpsB.actif{color:#1a73e8;border:2px solid #1a73e8}
-#gpsA{position:absolute;z-index:1200;left:calc(16px + env(safe-area-inset-left));bottom:calc(74px + env(safe-area-inset-bottom));font:600 11px system-ui;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 6px;display:none;box-shadow:0 1px 4px #0004}
+#ppP{display:none;position:fixed;z-index:3000;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:460px;margin:auto;background:rgba(255,255,255,.96);color:#111;border-radius:16px;padding:12px;box-shadow:0 4px 24px #0007;font:14px system-ui}#ppC{background:#f3f4f6;border-radius:50%;flex:none}.ppI{width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0006;font-size:16px;line-height:26px;text-align:center}
+#gpsA{cursor:pointer;position:absolute;z-index:1200;left:calc(16px + env(safe-area-inset-left));bottom:calc(74px + env(safe-area-inset-bottom));font:600 11px system-ui;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 6px;display:none;box-shadow:0 1px 4px #0004}
 .gpsMe{position:relative}.gpsMe .pt{position:absolute;left:5px;top:5px;width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 6px #0007;box-sizing:border-box}
 .gpsMe .cone{position:absolute;left:-12px;top:-12px;width:50px;height:50px;border-radius:50%;background:conic-gradient(from -30deg,rgba(26,115,232,.55) 0deg,rgba(26,115,232,0) 60deg,transparent 60deg);display:none}
 .autPin{position:relative;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.autPin .pt{width:14px;height:14px;border-radius:50%;background:#8e24aa;border:2px solid #fff;box-shadow:0 0 5px #0007}.autPin .nm{margin-top:2px;font:600 11px system-ui;color:#fff;background:rgba(142,36,170,.9);border-radius:7px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px #0006;max-width:120px;overflow:hidden;text-overflow:ellipsis}.autPin.vieux{opacity:.7}.autPin.vieux .pt{background:#9e9e9e}.autPin.vieux .nm{background:rgba(105,105,105,.9)}
@@ -1638,7 +1639,7 @@ const GPS={id:null,suit:false,pos:null,acc:0,cap:null,mk:null,cc:null,wl:null};
 const gpsB=document.getElementById('gpsB'),gpsA=document.getElementById('gpsA');
 for(const el of [gpsB,gpsA,document.getElementById('pdrB')]){map.getContainer().appendChild(el);L.DomEvent.disableClickPropagation(el)}
 function gpsUI(){gpsB.className=GPS.id===null?'':GPS.suit?'suit':'actif';gpsB.title=GPS.id===null?'Suivre ma position':GPS.suit?'Arrêter le suivi':'Recentrer sur moi';
- gpsA.style.display=GPS.id!==null&&GPS.pos?'block':'none';if(GPS.pos)gpsA.innerHTML=(GPS.acc>30?'⚠️ ':'')+'±'+Math.round(GPS.acc)+' m'}
+ gpsA.style.display=GPS.id!==null&&GPS.pos?'block':'none';if(GPS.pos)gpsA.innerHTML=(GPS.acc>30?'⚠️ ':'')+'±'+Math.round(GPS.acc)+' m · 🎯 Point précis'}
 function gpsDessine(){if(!GPS.pos)return;const ll=GPS.pos;
  if(!GPS.mk){GPS.cc=L.circle(ll,{radius:GPS.acc,weight:1,color:'#1a73e8',fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(map);
   GPS.mk=L.marker(ll,{icon:L.divIcon({className:'gpsMe',html:'<div class="cone"></div><div class="pt"></div>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,zIndexOffset:2000}).addTo(map)}
@@ -3064,6 +3065,79 @@ document.getElementById('vsX').onclick=vsFerme;document.addEventListener('keydow
   else if(dn&&PT.size===1){const k=VS.fov*Math.PI/180/vsV.clientHeight*(e.pointerType==='touch'?2.4:1.15),now=performance.now(),dt=Math.max(1,now-dn[2]),dx=-(e.clientX-dn[0])*k,dy=(e.clientY-dn[1])*k;VS.yaw+=dx;VS.pitch=Math.max(-1.55,Math.min(1.55,VS.pitch+dy));vit=[vit[0]*.5+dx/dt*.5,vit[1]*.5+dy/dt*.5];dn=[e.clientX,e.clientY,now]}vsDraw()});
  const fin=e=>{PT.delete(e.pointerId);pin=null;const lance=dn&&!PT.size&&performance.now()-dn[2]<80&&Math.hypot(vit[0],vit[1])>.0004;dn=null;if(lance){const g=++gl_;let t0=performance.now();const pas=now=>{if(g!==gl_||VS.anim||vsV.style.display!=='block')return;const dt=Math.min(40,now-t0);t0=now;VS.yaw+=vit[0]*dt;VS.pitch=Math.max(-1.55,Math.min(1.55,VS.pitch+vit[1]*dt));const f=Math.exp(-dt/260);vit=[vit[0]*f,vit[1]*f];vsDraw();if(Math.hypot(vit[0],vit[1])>.00005)requestAnimationFrame(pas)};requestAnimationFrame(pas)}};c.addEventListener('pointerup',fin);c.addEventListener('pointercancel',fin);
  c.addEventListener('wheel',e=>{e.preventDefault();VS.fov=Math.max(35,Math.min(105,VS.fov+e.deltaY*.04));vsDraw()},{passive:false});window.addEventListener('resize',vsDraw)}
+
+// ===== 🎯 Point précis : position GPS moyennée intelligemment =====
+const PP={on:false,id:null,fx:[],ref:null,pid:null,t0:0,est:null,mk:null,cc:null,lg:L.layerGroup(),hist:[],wl:null,tk:null};
+const ppM=f=>{const r=f*Math.PI/180;return[111412.84*Math.cos(r)-93.5*Math.cos(3*r),111132.92-559.82*Math.cos(2*r)+1.175*Math.cos(4*r)]};
+const ppMed=a=>{const s=a.slice().sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
+function ppRob(P,W){let e=ppMed(P.map(p=>p[0])),n=ppMed(P.map(p=>p[1]));
+ for(let it=0;it<8;it++){const d=P.map(p=>Math.hypot(p[0]-e,p[1]-n)),k=1.5*Math.max(.3,1.4826*ppMed(d));let sw=0,se=0,sn=0;
+  P.forEach((p,i)=>{const w=W[i]*(d[i]<=k?1:k/d[i]);sw+=w;se+=w*p[0];sn+=w*p[1]});e=se/sw;n=sn/sw}
+ return[e,n]}
+function ppCalc(){const F=PP.fx;if(F.length<5)return null;
+ const t1=F[F.length-1].t,am=ppMed(F.map(f=>f.a)),lim=Math.max(15,2.2*am),dur=(t1-PP.t0)/1000;
+ const U=F.filter(f=>f.t-PP.t0>=8000&&f.a<=lim&&!f.mv);if(U.length<5)return{nu:0,tot:F.length,am,dur};
+ const w=f=>1/Math.max(f.a,3)**2,P=U.map(f=>[f.e,f.n]),c=ppRob(P,U.map(w));
+ const B={};U.forEach(f=>{const k=Math.floor((f.t-PP.t0)/20000);(B[k]=B[k]||[]).push(f)});
+ const bm=Object.values(B).filter(b=>b.length>=3).map(b=>ppRob(b.map(f=>[f.e,f.n]),b.map(w)));
+ const disp=1.4826*ppMed(P.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1])));let u,sb=disp;
+ if(bm.length>=4){const se=1.4826*ppMed(bm.map(b=>Math.abs(b[0]-c[0]))),sn=1.4826*ppMed(bm.map(b=>Math.abs(b[1]-c[1])));sb=Math.hypot(se,sn);u=sb/Math.sqrt(bm.length)}
+ else u=disp/Math.sqrt(Math.max(1,bm.length));
+ const fl=.25*am;u=Math.hypot(1.25*u,fl);
+ const al=U.filter(f=>f.h!=null).map(f=>f.h);
+ return{e:c[0],n:c[1],u,sb,fl,nu:U.length,tot:F.length,am,nb:bm.length,disp,dur,alt:al.length>5?ppMed(al):null}}
+const ppLL=(e,n)=>{const m=ppM(PP.ref[0]);return[PP.ref[0]+n/m[1],PP.ref[1]+e/m[0]]};
+function ppFix(la,lo,acc,t,sp,h){if(!PP.on)return;if(!PP.ref){PP.ref=[la,lo];PP.t0=t}
+ const L_=PP.fx[PP.fx.length-1];if(L_&&t<=L_.t)return;const m=ppM(PP.ref[0]);
+ PP.fx.push({t,e:(lo-PP.ref[1])*m[0],n:(la-PP.ref[0])*m[1],a:acc||99,mv:sp!=null&&sp>.6,h:h==null?null:h});ppMaj()}
+function ppQual(u){return u<1.5?['Excellent','#16a34a']:u<3?['Bon','#65a30d']:u<5?['Moyen','#d97706']:['Faible','#dc2626']}
+function ppMaj(){const r=ppCalc();PP.est=r;const P_=document.getElementById('ppP');if(!P_)return;const q=s=>P_.querySelector(s);
+ const F=PP.fx,dur=F.length?(F[F.length-1].t-PP.t0)/1000:0,mm=Math.floor(dur/60),ss=String(Math.floor(dur%60)).padStart(2,'0');
+ q('#ppT').textContent=mm+':'+ss;const bouge=F.length&&F[F.length-1].mv;
+ if(!r||!r.nu){q('#ppU').textContent='—';q('#ppS').textContent=bouge?'Tu bouges : reste immobile.':dur<8?'Mise en route… ('+Math.ceil(8-dur)+' s)':'Signal trop faible, patiente…';q('#ppN').textContent=(r?r.tot:F.length)+' mesures';ppDess();return}
+ PP.hist.push({t:F[F.length-1].t,e:r.e,n:r.n});const old=PP.hist.filter(h=>F[F.length-1].t-h.t<=60000),dr=Math.max(...old.map(h=>Math.hypot(h.e-r.e,h.n-r.n)));
+ const cible=Math.max(1.5,1.3*r.fl),besoin=(1.25*r.sb)**2/(cible*cible-r.fl*r.fl),reste=Math.max(0,Math.ceil((besoin-r.nb)*20/60));r.stable=r.dur>=120&&r.nb>=5&&(r.u<=cible*1.03||(dr<.35&&reste>20));const ql=ppQual(r.u);
+ q('#ppU').innerHTML='± '+r.u.toFixed(1).replace('.',',')+' m <span style="color:'+ql[1]+'">'+ql[0]+'</span>';
+ q('#ppN').textContent=r.nu+' mesures gardées sur '+r.tot+' · GPS ±'+Math.round(r.am)+' m';
+ q('#ppS').textContent=bouge?'Tu bouges : reste immobile.':r.stable?(r.u<=cible*1.03?'✅ Précision atteinte : tu peux terminer.':'✅ Limite atteinte ici. Termine, puis refais une session un autre jour pour gagner en précision.'):r.dur<120?'Reste immobile, téléphone à plat, au-dessus du point. Encore '+Math.ceil(120-r.dur)+' s au minimum.':'Pour ± '+cible.toFixed(1).replace('.',',')+' m : encore environ '+(reste>30?'plus de 30':Math.max(1,reste))+' min sans bouger.';
+ q('#ppOk').style.background=r.stable?'#16a34a':'#6b7280';
+ const ll=ppLL(r.e,r.n);if(!PP.mk){PP.cc=L.circle(ll,{radius:r.u,weight:2,color:'#dc2626',fillColor:'#dc2626',fillOpacity:.15,interactive:false}).addTo(map);PP.mk=L.circleMarker(ll,{radius:5,color:'#fff',weight:2,fillColor:'#dc2626',fillOpacity:1,interactive:false}).addTo(map)}else{PP.mk.setLatLng(ll);PP.cc.setLatLng(ll).setRadius(r.u)}
+ ppDess()}
+function ppDess(){const c=document.getElementById('ppC');if(!c)return;const g=c.getContext('2d'),S=c.width,r=PP.est,F=PP.fx;g.clearRect(0,0,S,S);if(!F.length)return;
+ const ce=r&&r.nu?r.e:ppMed(F.map(f=>f.e)),cn=r&&r.nu?r.n:ppMed(F.map(f=>f.n)),R=Math.max(3,Math.min(40,1.2*Math.max(...F.slice(-400).map(f=>Math.hypot(f.e-ce,f.n-cn))))),k=S/2/R;
+ g.strokeStyle='#0002';g.fillStyle='#0008';g.font='10px system-ui';const pas=R>20?10:R>8?5:R>4?2:1;for(let d=pas;d<R;d+=pas){g.beginPath();g.arc(S/2,S/2,d*k,0,7);g.stroke();g.fillText(d+' m',S/2+3,S/2-d*k-2)}
+ const lim=Math.max(15,2.2*(r?r.am:20));F.slice(-600).forEach(f=>{const ok=f.t-PP.t0>=8000&&f.a<=lim&&!f.mv;g.fillStyle=ok?'#2563ebaa':'#9ca3af88';g.beginPath();g.arc(S/2+(f.e-ce)*k,S/2-(f.n-cn)*k,ok?2.2:1.6,0,7);g.fill()});
+ if(r&&r.nu){g.strokeStyle='#dc2626';g.lineWidth=2;g.beginPath();g.arc(S/2,S/2,Math.max(3,r.u*k),0,7);g.stroke();g.beginPath();g.moveTo(S/2-6,S/2);g.lineTo(S/2+6,S/2);g.moveTo(S/2,S/2-6);g.lineTo(S/2,S/2+6);g.stroke();g.lineWidth=1}}
+async function ppVeille(on){try{if(on&&'wakeLock' in navigator&&!PP.wl){PP.wl=await navigator.wakeLock.request('screen');PP.wl.addEventListener('release',()=>PP.wl=null)}else if(!on&&PP.wl){await PP.wl.release();PP.wl=null}}catch(e){}}
+function ppStart(pid){if(PP.on)return;if(!navigator.geolocation){alert('Localisation indisponible sur cet appareil.');return}
+ PP.on=true;PP.fx=[];PP.ref=null;PP.hist=[];PP.est=null;PP.pid=pid||null;map.closePopup();
+ let P_=document.getElementById('ppP');if(!P_){P_=document.createElement('div');P_.id='ppP';document.body.appendChild(P_);L.DomEvent.disableClickPropagation(P_)}
+ const x=pid&&ppPts().find(p=>p.id===pid);
+ P_.innerHTML='<div style="display:flex;gap:12px;align-items:center"><canvas id="ppC" width="150" height="150"></canvas><div style="flex:1;min-width:0"><b>🎯 Point précis'+(x?' — '+ppEsc(x.nom)+' (session '+(x.s.length+1)+')':'')+'</b><div id="ppU" style="font:700 22px system-ui;margin:4px 0">—</div><div id="ppN" style="font-size:12px;opacity:.75">0 mesure</div><div style="font-size:12px;opacity:.75">Durée <span id="ppT">0:00</span></div></div></div><div id="ppS" style="margin:8px 0;font-size:13px">Recherche du signal GPS…</div><div style="display:flex;gap:8px"><button id="ppOk" style="flex:2;padding:11px;border:0;border-radius:12px;background:#6b7280;color:#fff;font:700 15px system-ui">✔ Terminer</button><button id="ppNo" style="flex:1;padding:11px;border:1px solid #0003;border-radius:12px;background:#fff;font:600 15px system-ui">✖ Annuler</button></div>';
+ P_.style.display='block';P_.querySelector('#ppOk').onclick=()=>ppFin(true);P_.querySelector('#ppNo').onclick=()=>ppFin(false);ppVeille(true);
+ PP.id=navigator.geolocation.watchPosition(p=>ppFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.timestamp||Date.now(),p.coords.speed,p.coords.altitude),e=>{const s=document.getElementById('ppS');if(s&&e.code===1)s.textContent='Localisation refusée : autorise-la pour ce site dans les réglages du téléphone.'},{enableHighAccuracy:true,maximumAge:0,timeout:30000});}
+function ppFin(garde){if(!PP.on)return;const r=PP.est;
+ if(garde&&(!r||!r.nu)){alert('Pas encore assez de mesures.');return}
+ if(garde&&r.dur<60&&!confirm('Moins d\'une minute de mesure : le point sera peu précis. Terminer quand même ?'))return;
+ if(PP.id!==null)navigator.geolocation.clearWatch(PP.id);PP.id=null;PP.on=false;ppVeille(false);PP.mk&&map.removeLayer(PP.mk);PP.cc&&map.removeLayer(PP.cc);PP.mk=PP.cc=null;document.getElementById('ppP').style.display='none';
+ if(!garde)return;const ll=ppLL(r.e,r.n),s={t:Date.now(),d:Math.round(r.dur),n:r.nu,ll:[+ll[0].toFixed(7),+ll[1].toFixed(7)],u:+r.u.toFixed(2),a:Math.round(r.am),alt:r.alt==null?null:Math.round(r.alt)},L_=ppPts();
+ let x=PP.pid&&L_.find(p=>p.id===PP.pid);if(!x){x={id:'pp'+Date.now().toString(36),nom:'Point '+(L_.length+1),s:[]};L_.push(x)}x.s.push(s);store.set('pp',L_);ppDessine();const c=ppComb(x);map.setView(c.ll,Math.max(map.getZoom(),20));setTimeout(()=>ppOuvre(x.id),300)}
+const ppPts=()=>store.get('pp',[]),ppEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ppComb(x){const S=x.s;if(S.length===1)return{ll:S[0].ll,u:S[0].u,ok:true};
+ const m=ppM(S[0].ll[0]),P=S.map(s=>[(s.ll[1]-S[0].ll[1])*m[0],(s.ll[0]-S[0].ll[0])*m[1]]),W=S.map(s=>1/s.u**2),sw=W.reduce((a,b)=>a+b,0),e=P.reduce((a,p,i)=>a+p[0]*W[i],0)/sw,n=P.reduce((a,p,i)=>a+p[1]*W[i],0)/sw;
+ let u=Math.sqrt(1/sw);const ec=P.map(p=>Math.hypot(p[0]-e,p[1]-n)),ok=ec.every((d,i)=>d<=2*Math.hypot(S[i].u,u)+.3);
+ if(!ok)u=Math.max(u,Math.sqrt(ec.reduce((a,d)=>a+d*d,0)/S.length)/Math.sqrt(S.length-1||1));
+ return{ll:[+(S[0].ll[0]+n/m[1]).toFixed(7),+(S[0].ll[1]+e/m[0]).toFixed(7)],u,ok,ec}}
+function ppDessine(){PP.lg.clearLayers();ppPts().forEach(x=>{const c=ppComb(x);L.circle(c.ll,{radius:c.u,weight:1,color:'#dc2626',fillColor:'#dc2626',fillOpacity:.12,interactive:false}).addTo(PP.lg);
+ L.marker(c.ll,{icon:L.divIcon({className:'',html:'<div class="ppI">🎯</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(PP.lg).on('click',()=>ppOuvre(x.id))});if(!map.hasLayer(PP.lg))PP.lg.addTo(map)}
+function ppOuvre(id){const x=ppPts().find(p=>p.id===id);if(!x)return;const c=ppComb(x),ql=ppQual(c.u),co=c.ll[0].toFixed(7)+', '+c.ll[1].toFixed(7);
+ const ses=x.s.map((s,i)=>'<div style="font-size:11px;opacity:.75">Session '+(i+1)+' : '+new Date(s.t).toLocaleDateString('fr-FR')+' · '+Math.floor(s.d/60)+' min '+(s.d%60)+' s · ±'+String(s.u.toFixed(1)).replace('.',',')+' m'+(c.ec?' · écart '+c.ec[i].toFixed(1).replace('.',',')+' m':'')+'</div>').join('');
+ L.popup({maxWidth:290}).setLatLng(c.ll).setContent('<b>🎯 '+ppEsc(x.nom)+'</b><div style="font:600 14px ui-monospace,monospace;margin:4px 0;user-select:all">'+co+'</div><div><b>± '+c.u.toFixed(1).replace('.',',')+' m</b> <span style="color:'+ql[1]+'">'+ql[0]+'</span>'+(x.s.length>1?' · '+x.s.length+' sessions'+(c.ok?' qui concordent':' <b style="color:#dc2626">en désaccord</b>'):'')+'</div>'+ses+(x.s.length<2?'<div style="font-size:11px;margin-top:4px">💡 Refais une session un autre jour ou à une autre heure : si les deux tombent au même endroit, le point est fiable.</div>':'')+'<div style="margin-top:6px"><button onclick="ppCopie(\''+id+'\')">📋 Copier</button> <button onclick="ppStart(\''+id+'\')">➕ Session</button> <button onclick="ppNom(\''+id+'\')">✏️</button> <button onclick="ppSuppr(\''+id+'\')">🗑️</button></div>').openOn(map)}
+window.ppCopie=id=>{const x=ppPts().find(p=>p.id===id),c=ppComb(x),t=c.ll[0].toFixed(7)+', '+c.ll[1].toFixed(7);try{navigator.clipboard.writeText(t);info.textContent='Coordonnées copiées.'}catch(e){prompt('Coordonnées :',t)}};
+window.ppNom=id=>{const L_=ppPts(),x=L_.find(p=>p.id===id),n=prompt('Nom du point :',x.nom);if(n){x.nom=n.slice(0,40);store.set('pp',L_);ppDessine();ppOuvre(id)}};
+window.ppSuppr=id=>{if(!confirm('Supprimer ce point précis ?'))return;store.set('pp',ppPts().filter(p=>p.id!==id));map.closePopup();ppDessine()};
+window.ppStart=ppStart;ppDessine();
+document.getElementById('gpsA').onclick=()=>ppStart();
 
 // ===== 💬 Chat entre membres (messages chiffrés, partagés comme les points) =====
 const CH={on:false,L:store.get('chat',[]),sha:null,busy:false,att:false,t:null,LU:store.get('chat_lu',{}),luSha:null,luBusy:false,mem:store.get('chat_mem',[])};
