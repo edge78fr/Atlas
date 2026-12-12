@@ -1260,7 +1260,7 @@ let DKraw=null;async function cles(dk){DKraw=new Uint8Array(dk);const base=await
  NoteK=await crypto.subtle.deriveKey(prm('notes'),base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);PRET_R()}
 async function nomF(s){await PRET;const h=new Uint8Array(await crypto.subtle.sign('HMAC',NK,te.encode(s)));return [...h.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 const ORIG=['','https://edge78fr.github.io/data2/','https://edge78fr.github.io/data3/','https://edge78fr.github.io/Data1/'];const tUrl=(n,o)=>`${ORIG[o||0]||''}t/${n.slice(0,2)}/${n}`;
-async function lire(s,o){const n=await nomF(s);const r=await fetch(tUrl(n,o),s=="plans.json"?{cache:"no-cache"}:{});if(!r.ok)return null;const b=new Uint8Array(await r.arrayBuffer());
+async function lire(s,o){const n=await nomF(s);const r=await fetch(tUrl(n,o),(s=="plans.json"||s.endsWith("/points"))?{cache:"no-cache"}:{});if(!r.ok)return null;const b=new Uint8Array(await r.arrayBuffer());
  return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},EK,b.slice(12))}
 async function deverrouille(code){const L_=await (await fetch('lock.json',{cache:'no-store'})).json();
  const pk=await crypto.subtle.importKey('raw',te.encode(code),'PBKDF2',false,['deriveKey']);
