@@ -912,6 +912,7 @@ const YandexL=L.TileLayer.extend({createTile(c,done){const cv=document.createEle
  const fin=()=>{if(++k===2)done(ko===2?new Error('yandex'):null,cv)};
  [0,1].forEach(d=>{const im=new Image();im.onload=()=>{ctx.drawImage(im,0,d*256-off);fin()};im.onerror=()=>{ko++;fin()};
   im.src='https://core-sat.maps.yandex.net/tiles?l=sat&x='+c.x+'&y='+(ty+d)+'&z='+c.z+'&lang=fr_FR'});return cv}});
+fondAjouter('gg','🛰️ Satellite Google',L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{...fondOpt,subdomains:'0123',maxNativeZoom:20,attribution:'© Google'}),fondsCont);
 fondAjouter('yx','🛰️ Satellite Yandex',new YandexL('',{...fondOpt,maxNativeZoom:19,attribution:'© Yandex'}),fondsCont);
 // un fond « principal » + une liste repliable d'autres dates, comme Satellite IGN
 // range toutes les dates sous Satellite IGN par année (la plus récente en haut)
@@ -2223,7 +2224,7 @@ function hlMini(){const e=document.getElementById('hlMini');if(!e)return;e.inner
 const hlT=(lat,lng,z)=>{const n=2**z;return [Math.floor((lng+180)/360*n),Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n)]};
 const hlMo=o=>o<1e6?Math.round(o/1e3)+' Ko':o<1e9?(o/1e6).toFixed(o<1e7?1:0)+' Mo':(o/1e9).toFixed(2)+' Go';
 // fonds proposés : tout ce qui est dans « Fonds de carte » + cadastre et limites
-function hlFonds(){const L_=[];fondsReg.forEach((ly,id)=>{if(id==='w'||id==='yx'||ly instanceof PlanL)return;const r=fondsUI.get(id);L_.push({id,nom:r?r.querySelector('.fond-titre span').textContent:id,ly,ko:/LIDAR|ETATMAJOR|SCAN50|GEOL|chasses|vasserot/i.test(ly._url||ly.options.svc||'')?20:id==='o'||id.startsWith('h:')?28:18})});
+function hlFonds(){const L_=[];fondsReg.forEach((ly,id)=>{if(id==='w'||id==='yx'||id==='gg'||ly instanceof PlanL)return;const r=fondsUI.get(id);L_.push({id,nom:r?r.querySelector('.fond-titre span').textContent:id,ly,ko:/LIDAR|ETATMAJOR|SCAN50|GEOL|chasses|vasserot/i.test(ly._url||ly.options.svc||'')?20:id==='o'||id.startsWith('h:')?28:18})});
  L_.push({id:'cad',nom:'Cadastre (parcelles IGN)',ly:cd,ko:6},{id:'cad2',nom:'Cadastre 2008-2013 (scans)',ly:ch,ko:15},{id:'adm',nom:'Limites de communes',ly:adR,ko:4},{id:'igcp',nom:'Atlas IGC Paris (en direct)',ly:igcp,ko:25},{id:'igch',nom:'Atlas IGC Paris HD',ly:igch,ko:25});return L_}
 function hlUrl(ly,x,y,z){if(ly.getTileUrl!==L.TileLayer.prototype.getTileUrl)return ly.getTileUrl({x,y,z});return L.Util.template(ly._url,L.extend({s:'a',r:''},ly.options,{x,y,z}))}
 function hlZ(ly,zmax){const o=ly.options;return [Math.max(o.minZoom||0,o.minNativeZoom||0,12),Math.min(zmax,o.maxNativeZoom!=null?o.maxNativeZoom:(o.maxZoom||18))]}
